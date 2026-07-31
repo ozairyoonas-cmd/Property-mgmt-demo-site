@@ -51,6 +51,22 @@ python3 -m http.server 8000
 
 It deploys as-is to GitHub Pages or any static host.
 
+## Deploying to GitHub Pages
+
+`.github/workflows/pages.yml` publishes the site on every push to the default
+branch. **Pages must be switched on once by hand before the workflow can
+deploy** — a workflow token is not allowed to create a Pages site for a
+repository that has never had one, so the first run fails with
+`Create Pages site failed: Resource not accessible by integration`.
+
+To enable it: **Settings → Pages → Build and deployment → Source →
+"GitHub Actions"**. Then re-run the workflow (Actions tab → latest run →
+"Re-run all jobs"), or push any commit. Subsequent pushes deploy automatically.
+
+Choosing **"Deploy from a branch"** instead also works — pick this branch and
+the `/ (root)` folder. The `.nojekyll` file at the repository root keeps Jekyll
+from touching the files on that path.
+
 ## How it's built
 
 Plain HTML, CSS, and JavaScript — no framework, no bundler, no external requests.
