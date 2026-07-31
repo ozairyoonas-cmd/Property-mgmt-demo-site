@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Properties — Northgate Landlord Portal</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/css/styles.css">
+<script>(function(){var t=localStorage.getItem("ng.theme");if(t)document.documentElement.setAttribute("data-theme",t);})();</script>
+</head>
+<body class="portal">
+
+<div class="demo-bar">
+  <strong>Demo portal.</strong> Every figure below is fictional sample data generated for this demonstration.
+</div>
+
+<header class="portal-header">
+  <div class="wrap bar">
+    <a class="brand" href="../index.html">
+      <span class="brand-mark">N</span>
+      <span><span class="brand-name">Northgate</span><span class="brand-sub">Landlord portal</span></span>
+    </a>
+    <nav class="portal-nav" aria-label="Portal">
+      <a href="dashboard.html">Dashboard</a>
+      <a href="properties.html">Properties</a>
+      <a href="financials.html">Financials</a>
+    </nav>
+    <div class="portal-user">
+      <button class="theme-toggle" data-theme-toggle type="button" aria-label="Switch theme">
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      </button>
+      <span class="who"><b data-user-name>—</b><span data-user-entity>—</span></span>
+      <button class="btn btn-ghost btn-sm" type="button" data-signout>Sign out</button>
+    </div>
+  </div>
+</header>
+
+<main class="portal-main">
+  <div class="wrap">
+
+    <div class="page-head">
+      <div>
+        <h1>Properties</h1>
+        <p><span data-kpi="summary">—</span></p>
+      </div>
+      <div class="segmented" role="group" aria-label="Filter by property type">
+        <button type="button" data-filter="all" aria-pressed="true">All</button>
+        <button type="button" data-filter="residential" aria-pressed="false">Residential</button>
+        <button type="button" data-filter="commercial" aria-pressed="false">Commercial</button>
+      </div>
+    </div>
+
+    <div class="tiles">
+      <div class="tile">
+        <div class="label">Portfolio value</div>
+        <div class="value" data-kpi="value">—</div>
+        <div class="foot"><span data-kpi="count">—</span></div>
+      </div>
+      <div class="tile">
+        <div class="label">Monthly rent roll</div>
+        <div class="value" data-kpi="rentroll">—</div>
+        <div class="foot"><span data-kpi="annualised">—</span> annualised</div>
+      </div>
+      <div class="tile">
+        <div class="label">Occupancy</div>
+        <div class="value" data-kpi="occupancy">—</div>
+        <div class="foot"><span data-kpi="vacant">—</span></div>
+        <div class="meter"><i data-kpi="occupancy-bar" style="width:0%"></i></div>
+      </div>
+      <div class="tile">
+        <div class="label">Gross yield</div>
+        <div class="value" data-kpi="yield">—</div>
+        <div class="foot">Annual rent ÷ portfolio value</div>
+      </div>
+    </div>
+
+    <div class="prop-grid" data-props></div>
+
+    <section class="panel" style="margin-top:1.5rem">
+      <div class="panel-head">
+        <div><h2>Detail</h2><p>Every managed asset, with current occupancy and valuation</p></div>
+      </div>
+      <div class="panel-body flush table-scroll">
+        <table class="data">
+          <thead>
+            <tr>
+              <th>Property</th>
+              <th>Type</th>
+              <th class="num">Units</th>
+              <th class="num">Occupied</th>
+              <th class="num">Monthly rent</th>
+              <th class="num">Rent / unit</th>
+              <th class="num">Value</th>
+              <th class="num">Yield</th>
+            </tr>
+          </thead>
+          <tbody data-table></tbody>
+          <tfoot data-table-foot></tfoot>
+        </table>
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<script src="../assets/js/data.js"></script>
+<script src="../assets/js/auth.js"></script>
+<script src="../assets/js/site.js"></script>
+<script>
+(function () {
+  const account = NG.auth.require("../login.html");
+  if (!account) return;
+
+  NG.mountPortalChrome(account);
+  const f = NG.fmt;
+  let filter = "all";
+
+  const set = (key, value) => {
+    document.querySelectorAll(`[data-kpi="${key}"]`).forEach(el => { el.textContent = value; });
+  };
+
+  /* ------------------------------------------------------------------
+     Generated illustrations — no external images. The drawing follows the
+     asset's own subtype, so a duplex, a townhome row, and a warehouse are
+     visibly different buildings rather than one repeated stock picture.
+     Canvas is 320×180 with the ground line at y=150.
+     ------------------------------------------------------------------ */
+  const GLASS = 'fill="var(--brand-wash)" stroke="var(--line-strong)" stroke-width="1.5"';
+  const WALL  = 'fill="var(--surface)" stroke="var(--line-strong)" stroke-width="2"';
+
+  function frame(scene) {
+    return `<svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <rect width="320" height="180" fill="var(--brand-wash)"/>
+      ${scene}
+      <rect x="0" y="150" width="320" height="30" fill="var(--surface-2)"/>
+      <rect x="0" y="149" width="320" height="2" fill="var(--line-strong)"/>
+    </svg>`;
+  }
+
+  const sun = cx => `<circle cx="${cx}" cy="40" r="22" fill="var(--accent)" opacity=".2"/>`;
+  const tree = cx =>
+    `<rect x="${cx - 3}" y="122" width="6" height="28" fill="var(--line-strong)"/>` +
+    `<circle cx="${cx}" cy="118" r="17" fill="var(--accent)" opacity=".38"/>`;
+
+  /* One pitched-roof house: peak-centred at cx, body from y down to the ground. */
+  function house(cx, halfW, roofH, bodyH) {
+    const top = 150 - bodyH;
+    const inset = halfW - 6;
+    return `
+      <path d="M${cx - halfW} ${top} L${cx} ${top - roofH} L${cx + halfW} ${top} Z" fill="var(--accent)"/>
+      <rect x="${cx - inset}" y="${top}" width="${inset * 2}" height="${bodyH}" ${WALL}/>
+      <rect x="${cx - 11}" y="${150 - bodyH * 0.55}" width="22" height="${bodyH * 0.55}" rx="2" fill="var(--brand-2)"/>
+      <rect x="${cx - inset + 10}" y="${top + 12}" width="16" height="14" rx="2" ${GLASS}/>
+      <rect x="${cx + inset - 26}" y="${top + 12}" width="16" height="14" rx="2" ${GLASS}/>`;
+  }
+
+  /* Grid of lit windows on a dark facade. */
+  function windows(x0, y0, cols, rows, w, h, gapX, gapY) {
+    let out = '<g fill="var(--brand-wash)" opacity=".85">';
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        out += `<rect x="${x0 + c * (w + gapX)}" y="${y0 + r * (h + gapY)}" width="${w}" height="${h}" rx="2"/>`;
+      }
+    }
+    return out + '</g>';
+  }
+
+  const SCENES = {
+    single: () => frame(sun(44) + tree(258) + house(140, 62, 44, 58)),
+
+    duplex: () => frame(sun(276) + house(88, 52, 38, 50) + house(226, 52, 38, 50)),
+
+    townhomes: () => frame(
+      sun(288) + house(84, 42, 30, 54) + house(160, 42, 30, 54) + house(236, 42, 30, 54)
+    ),
+
+    multifamily: () => frame(
+      sun(48) + tree(280) +
+      `<rect x="76" y="40" width="172" height="110" rx="3" fill="var(--brand)"/>` +
+      windows(90, 54, 5, 3, 22, 16, 10, 10) +
+      `<rect x="148" y="122" width="28" height="28" rx="2" fill="var(--accent)"/>` +
+      `<rect x="96" y="124" width="22" height="16" rx="2" fill="var(--brand-wash)" opacity=".85"/>` +
+      `<rect x="206" y="124" width="22" height="16" rx="2" fill="var(--brand-wash)" opacity=".85"/>`
+    ),
+
+    office: () => frame(
+      sun(46) +
+      `<rect x="40" y="98" width="62" height="52" rx="3" ${WALL}/>` +
+      `<rect x="52" y="112" width="16" height="14" rx="2" ${GLASS}/>` +
+      `<rect x="76" y="112" width="16" height="14" rx="2" ${GLASS}/>` +
+      `<rect x="116" y="24" width="90" height="126" rx="3" fill="var(--brand)"/>` +
+      windows(128, 38, 3, 4, 18, 14, 10, 10) +
+      `<rect x="146" y="124" width="30" height="26" rx="2" fill="var(--accent)"/>` +
+      `<rect x="218" y="72" width="66" height="78" rx="3" fill="var(--brand-2)"/>` +
+      `<rect x="230" y="86" width="42" height="46" rx="2" fill="var(--brand-wash)" opacity=".55"/>`
+    ),
+
+    retail: () => frame(
+      sun(44) +
+      `<rect x="46" y="56" width="228" height="20" rx="3" fill="var(--brand)"/>` +
+      `<rect x="38" y="78" width="244" height="14" rx="4" fill="var(--accent)"/>` +
+      `<rect x="46" y="92" width="228" height="58" ${WALL}/>` +
+      `<rect x="64" y="104" width="52" height="46" rx="2" ${GLASS}/>` +
+      `<rect x="134" y="104" width="52" height="46" rx="2" ${GLASS}/>` +
+      `<rect x="204" y="104" width="52" height="46" rx="2" ${GLASS}/>`
+    ),
+
+    industrial: () => frame(
+      sun(292) +
+      `<path d="M38 90 L160 56 L282 90 Z" fill="var(--brand-2)"/>` +
+      `<rect x="48" y="90" width="224" height="60" ${WALL}/>` +
+      `<rect x="68" y="106" width="54" height="44" rx="2" ${GLASS}/>` +
+      `<rect x="133" y="106" width="54" height="44" rx="2" ${GLASS}/>` +
+      `<rect x="198" y="106" width="54" height="44" rx="2" ${GLASS}/>`
+    )
+  };
+
+  function thumb(p) {
+    const s = p.subtype.toLowerCase();
+    if (p.type === "residential") {
+      if (s.includes("single")) return SCENES.single();
+      if (s.includes("duplex")) return SCENES.duplex();
+      if (s.includes("town")) return SCENES.townhomes();
+      return SCENES.multifamily();
+    }
+    if (s.includes("retail")) return SCENES.retail();
+    if (s.includes("office")) return SCENES.office();
+    return SCENES.industrial();
+  }
+
+  function statusPill(p) {
+    const vacant = p.units - p.occupied;
+    if (vacant === 0) return '<span class="pill pill-good">Fully leased</span>';
+    return `<span class="pill pill-warn">${vacant} vacant</span>`;
+  }
+
+  function visible() {
+    return account.properties.filter(p => filter === "all" || p.type === filter);
+  }
+
+  function render() {
+    const props = visible().slice().sort((a, b) => b.value - a.value);
+    const sum = (f2) => props.reduce((a, b) => a + f2(b), 0);
+
+    const value = sum(p => p.value);
+    const rent = sum(p => p.monthlyRent);
+    const units = sum(p => p.units);
+    const occupied = sum(p => p.occupied);
+    const occupancy = units ? occupied / units : 0;
+
+    set("value", f.moneyShort(value));
+    set("count", `${props.length} propert${props.length === 1 ? "y" : "ies"} · ${units} units`);
+    set("rentroll", f.money(rent));
+    set("annualised", f.money(rent * 12));
+    set("occupancy", f.pct(occupancy));
+    set("vacant", `${units - occupied} vacant of ${units}`);
+    set("yield", value ? f.pct((rent * 12) / value) : "—");
+    set("summary", `${props.length} of ${account.properties.length} shown · valued ${f.money(value)}`);
+    document.querySelector('[data-kpi="occupancy-bar"]').style.width = (occupancy * 100).toFixed(1) + "%";
+
+    /* Cards */
+    document.querySelector("[data-props]").innerHTML = props.map(p => `
+      <article class="card prop-card" style="padding:0">
+        <div class="prop-thumb">${thumb(p)}</div>
+        <div class="body">
+          <div class="tags">
+            <span class="pill pill-type">${p.subtype}</span>
+            ${statusPill(p)}
+          </div>
+          <h3>${p.name}</h3>
+          <p class="addr">${p.address} · built ${p.yearBuilt}</p>
+          <p class="muted" style="font-size:.8125rem;margin-bottom:1.1rem">${p.note}</p>
+          <div class="prop-stats">
+            <div><div class="k">Monthly rent</div><div class="v">${f.money(p.monthlyRent)}</div></div>
+            <div><div class="k">Occupancy</div><div class="v">${p.occupied}/${p.units} units</div></div>
+            <div><div class="k">Valuation</div><div class="v">${f.moneyShort(p.value)}</div></div>
+            <div><div class="k">Gross yield</div><div class="v">${f.pct((p.monthlyRent * 12) / p.value)}</div></div>
+          </div>
+        </div>
+      </article>`).join("");
+
+    /* Table */
+    document.querySelector("[data-table]").innerHTML = props.map(p => `
+      <tr>
+        <td class="name">${p.name}<span class="sub">${p.address}</span></td>
+        <td><span class="pill pill-type">${p.type === "residential" ? "Residential" : "Commercial"}</span></td>
+        <td class="num">${p.units}</td>
+        <td class="num">${p.occupied}</td>
+        <td class="num">${f.money(p.monthlyRent)}</td>
+        <td class="num">${f.money(Math.round(p.monthlyRent / p.units))}</td>
+        <td class="num">${f.money(p.value)}</td>
+        <td class="num">${f.pct((p.monthlyRent * 12) / p.value)}</td>
+      </tr>`).join("");
+
+    document.querySelector("[data-table-foot]").innerHTML = `
+      <tr>
+        <td>Total</td><td></td>
+        <td class="num">${units}</td>
+        <td class="num">${occupied}</td>
+        <td class="num">${f.money(rent)}</td>
+        <td class="num">${units ? f.money(Math.round(rent / units)) : "—"}</td>
+        <td class="num">${f.money(value)}</td>
+        <td class="num">${value ? f.pct((rent * 12) / value) : "—"}</td>
+      </tr>`;
+  }
+
+  document.querySelectorAll("[data-filter]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      filter = btn.getAttribute("data-filter");
+      document.querySelectorAll("[data-filter]").forEach(b => {
+        b.setAttribute("aria-pressed", String(b === btn));
+      });
+      render();
+    });
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
