@@ -1,265 +1,436 @@
 /* ==========================================================================
-   Demo data for the landlord portal.
-   Everything here is fictional and lives client-side — no backend, no real
-   records. Totals are derived from these arrays rather than hard-coded so the
-   dashboard can never drift out of sync with the underlying rows.
+   Demo data — Alnoor Property Management LLC
+   Everything here is fictional sample data held client-side. There is no
+   backend and no real record of any kind. Portfolio totals are derived from
+   these rows rather than written by hand, so the tiles, tables and charts
+   cannot drift out of sync with the data behind them.
    ========================================================================== */
 
-window.NG = window.NG || {};
+window.AN = window.AN || {};
 
-NG.PERIOD_LABEL = "Jan 1 – Jul 31, 2026";
-NG.MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul"];
+AN.CURRENCY = "AED";
 
-NG.ACCOUNTS = {
-  "landlord@demo.com": {
-    password: "demo1234",
-    name: "Sarah Whitfield",
-    entity: "Whitfield Family Holdings",
+/* --- Formatting --------------------------------------------------------- */
+
+AN.money = function (n, opts) {
+  var o = opts || {};
+  var v = Math.round(Number(n) || 0);
+  var s = v.toLocaleString("en-AE");
+  if (o.compact && Math.abs(v) >= 1000000) {
+    s = (v / 1000000).toFixed(v % 1000000 === 0 ? 0 : 1) + "M";
+  } else if (o.compact && Math.abs(v) >= 10000) {
+    s = Math.round(v / 1000) + "K";
+  }
+  return o.bare ? s : AN.CURRENCY + " " + s;
+};
+
+AN.pct = function (n, dp) {
+  return (Number(n) || 0).toFixed(dp === undefined ? 1 : dp) + "%";
+};
+
+AN.esc = function (s) {
+  return String(s).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  });
+};
+
+/* --- Public listings ----------------------------------------------------
+   Shown on properties.html. `price` is the annual rent for purpose "rent"
+   and the asking price for purpose "sale".
+   ---------------------------------------------------------------------- */
+
+AN.LISTINGS = [
+  {
+    ref: "AL-1042", purpose: "rent", type: "apartment",
+    name: "Bloom Heights — 1 Bedroom",
+    community: "Jumeirah Village Circle",
+    price: 78000, beds: 1, baths: 2, area: 812,
+    furnished: "Unfurnished", cheques: "1–4 cheques", parking: 1,
+    badge: "Chiller free",
+    blurb: "High-floor one bedroom with a fitted kitchen, balcony and a pool-facing aspect."
+  },
+  {
+    ref: "AL-1058", purpose: "rent", type: "apartment",
+    name: "Marina Gate II — 2 Bedroom",
+    community: "Dubai Marina",
+    price: 168000, beds: 2, baths: 3, area: 1340,
+    furnished: "Furnished", cheques: "1–2 cheques", parking: 1,
+    badge: "Marina view",
+    blurb: "Corner unit with full marina frontage, upgraded appliances and building spa access."
+  },
+  {
+    ref: "AL-1071", purpose: "rent", type: "studio",
+    name: "Binghatti Point — Studio",
+    community: "Dubai Silicon Oasis",
+    price: 46000, beds: 0, baths: 1, area: 425,
+    furnished: "Unfurnished", cheques: "1–6 cheques", parking: 1,
+    badge: "Vacant now",
+    blurb: "Efficient studio with a separate kitchen, ideal first tenancy or staff accommodation."
+  },
+  {
+    ref: "AL-1088", purpose: "rent", type: "villa",
+    name: "Sidra Villas III — 4 Bedroom",
+    community: "Dubai Hills Estate",
+    price: 385000, beds: 4, baths: 5, area: 3620,
+    furnished: "Unfurnished", cheques: "1–2 cheques", parking: 2,
+    badge: "Landscaped",
+    blurb: "Type E2 with a private garden, maid's room and direct park access behind the plot."
+  },
+  {
+    ref: "AL-1094", purpose: "rent", type: "townhouse",
+    name: "Casa Viva — 3 Bedroom",
+    community: "Serena, Dubailand",
+    price: 165000, beds: 3, baths: 4, area: 2100,
+    furnished: "Unfurnished", cheques: "1–4 cheques", parking: 2,
+    badge: "Community pool",
+    blurb: "Mid-terrace townhouse a short walk from the community centre, pool and nursery."
+  },
+  {
+    ref: "AL-1103", purpose: "rent", type: "office",
+    name: "Bay Square Building 6 — Fitted Office",
+    community: "Business Bay",
+    price: 172000, beds: null, baths: 2, area: 1285,
+    furnished: "Fitted", cheques: "1–4 cheques", parking: 2,
+    badge: "Ejari ready",
+    blurb: "Fitted floor with ten workstations, two meeting rooms and a pantry. DED licence friendly."
+  },
+  {
+    ref: "AL-1110", purpose: "rent", type: "retail",
+    name: "Al Rigga Road — Ground Floor Retail",
+    community: "Deira",
+    price: 218000, beds: null, baths: 1, area: 940,
+    furnished: "Shell & core", cheques: "1–2 cheques", parking: 0,
+    badge: "High footfall",
+    blurb: "Corner shopfront on a metro-adjacent stretch, glazed frontage on two elevations."
+  },
+  {
+    ref: "AL-1117", purpose: "rent", type: "warehouse",
+    name: "Al Quoz Industrial 3 — Warehouse",
+    community: "Al Quoz",
+    price: 340000, beds: null, baths: 2, area: 6800,
+    furnished: "Shell & core", cheques: "1–4 cheques", parking: 4,
+    badge: "8m clear height",
+    blurb: "Insulated shed with a roller shutter, mezzanine office and a 15-tonne loading apron."
+  },
+  {
+    ref: "AL-2011", purpose: "sale", type: "apartment",
+    name: "Burj Vista Tower 1 — 2 Bedroom",
+    community: "Downtown Dubai",
+    price: 2780000, beds: 2, baths: 3, area: 1180,
+    furnished: "Unfurnished", cheques: "Cash or mortgage", parking: 1,
+    badge: "Burj view",
+    blurb: "Vacant on transfer, full Burj Khalifa and fountain aspect from the living room."
+  },
+  {
+    ref: "AL-2024", purpose: "sale", type: "villa",
+    name: "Garden Homes Frond K — 4 Bedroom",
+    community: "Palm Jumeirah",
+    price: 19500000, beds: 4, baths: 5, area: 5200,
+    furnished: "Upgraded", cheques: "Cash or mortgage", parking: 2,
+    badge: "Beachfront",
+    blurb: "Fully renovated Garden Home with a private beach stretch, pool and new kitchen."
+  },
+  {
+    ref: "AL-2033", purpose: "sale", type: "townhouse",
+    name: "Casa Familia — 3 Bedroom",
+    community: "Motor City",
+    price: 2240000, beds: 3, baths: 4, area: 2340,
+    furnished: "Unfurnished", cheques: "Cash or mortgage", parking: 2,
+    badge: "Tenanted",
+    blurb: "Producing AED 165,000 a year on a lease running to March — an income-ready purchase."
+  },
+  {
+    ref: "AL-2047", purpose: "sale", type: "office",
+    name: "Clover Bay Tower — Half Floor",
+    community: "Business Bay",
+    price: 3950000, beds: null, baths: 3, area: 2870,
+    furnished: "Fitted", cheques: "Cash or mortgage", parking: 4,
+    badge: "Freehold",
+    blurb: "Freehold half floor with a canal aspect, currently let to a single covenant tenant."
+  }
+];
+
+AN.TYPE_LABEL = {
+  studio: "Studio", apartment: "Apartment", villa: "Villa", townhouse: "Townhouse",
+  office: "Office", retail: "Retail", warehouse: "Warehouse"
+};
+
+/* --- Owner portal accounts ----------------------------------------------
+   Demonstration sign-ins only. See assets/js/auth.js — these are plain
+   objects in a file the browser downloads, not credentials.
+   ---------------------------------------------------------------------- */
+
+AN.PERIOD = "1 January – 31 July 2026";
+AN.MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul"];
+
+AN.ACCOUNTS = {
+  "owner@demo.ae": {
+    password: "alnoor2026",
+    name: "Reem Al Suwaidi",
+    entity: "Al Suwaidi Family Holdings",
     since: "2019",
-    manager: { name: "Daniel Okafor", role: "Senior Portfolio Manager", phone: "(555) 014-2280" },
+    manager: {
+      name: "Faisal Rahman", role: "Senior Portfolio Manager",
+      phone: "+971 4 555 0142", email: "faisal.rahman@alnoor.example"
+    },
 
     properties: [
       {
-        id: "P-101", name: "Maple Court Apartments", address: "128 Maple Ct, Riverton",
-        type: "residential", subtype: "Multifamily", units: 12, occupied: 11,
-        monthlyRent: 24600, value: 2850000, yearBuilt: 1998, status: "good",
-        note: "Unit 4B turning over — listed Jul 18"
+        id: "AS-01", name: "Bloom Heights", community: "Jumeirah Village Circle",
+        type: "residential", subtype: "Apartments", units: 9, occupied: 8,
+        monthlyRent: 58500, value: 8100000, handover: 2019, status: "good",
+        note: "Unit 704 turning over — listed 18 July"
       },
       {
-        id: "P-102", name: "The Harrow Building", address: "210 Commerce Ave, Riverton",
-        type: "commercial", subtype: "Office", units: 6, occupied: 5,
-        monthlyRent: 18400, value: 3200000, yearBuilt: 1974, status: "warn",
-        note: "Suite 300 vacant since May — 2 tours booked"
+        id: "AS-02", name: "Bay Square Building 6", community: "Business Bay",
+        type: "commercial", subtype: "Office floors", units: 4, occupied: 3,
+        monthlyRent: 48200, value: 9400000, handover: 2014, status: "warn",
+        note: "Floor 12 vacant since May — three viewings booked"
       },
       {
-        id: "P-103", name: "Northgate Business Park", address: "500 Industrial Pkwy, Ashford",
-        type: "commercial", subtype: "Flex / Industrial", units: 9, occupied: 8,
-        monthlyRent: 27300, value: 4600000, yearBuilt: 2006, status: "good",
-        note: "Bay 7 lease renewal signed through 2029"
+        id: "AS-03", name: "Sidra Villas — Plot 22", community: "Dubai Hills Estate",
+        type: "residential", subtype: "Villa", units: 1, occupied: 1,
+        monthlyRent: 32100, value: 7250000, handover: 2018, status: "good",
+        note: "Tenant in year four, renewed to April 2027"
       },
       {
-        id: "P-104", name: "Birchwood Townhomes", address: "7–19 Birchwood Ln, Ashford",
-        type: "residential", subtype: "Townhomes", units: 7, occupied: 7,
-        monthlyRent: 15050, value: 1960000, yearBuilt: 2011, status: "good",
-        note: "Fully leased — roof inspection passed"
+        id: "AS-04", name: "Casa Viva Row 7", community: "Serena, Dubailand",
+        type: "residential", subtype: "Townhouses", units: 4, occupied: 4,
+        monthlyRent: 54200, value: 8600000, handover: 2020, status: "good",
+        note: "Fully leased — annual pool servicing complete"
       },
       {
-        id: "P-105", name: "Station Road Retail", address: "88 Station Rd, Riverton",
-        type: "commercial", subtype: "Retail", units: 4, occupied: 3,
-        monthlyRent: 11200, value: 1740000, yearBuilt: 1989, status: "warn",
-        note: "End cap vacant — repositioning as café space"
+        id: "AS-05", name: "Al Rigga Retail", community: "Deira",
+        type: "commercial", subtype: "Retail units", units: 3, occupied: 2,
+        monthlyRent: 30400, value: 5900000, handover: 2008, status: "warn",
+        note: "End unit vacant — repositioning as a café"
       },
       {
-        id: "P-106", name: "Elm Street Duplex", address: "44 Elm St, Riverton",
-        type: "residential", subtype: "Duplex", units: 2, occupied: 2,
-        monthlyRent: 3900, value: 545000, yearBuilt: 1962, status: "good",
-        note: "Both leases renewed in March"
+        id: "AS-06", name: "Al Quoz Shed 14", community: "Al Quoz Industrial 3",
+        type: "commercial", subtype: "Warehouse", units: 1, occupied: 1,
+        monthlyRent: 28300, value: 4300000, handover: 2011, status: "good",
+        note: "Renewal signed through 2029 with a 4% annual uplift"
       },
       {
-        id: "P-107", name: "Cedar Hill House", address: "32 Cedar Hill Dr, Ashford",
-        type: "residential", subtype: "Single family", units: 1, occupied: 1,
-        monthlyRent: 2450, value: 415000, yearBuilt: 2004, status: "good",
-        note: "Tenant in year three, on time every month"
+        id: "AS-07", name: "Binghatti Point 1204", community: "Dubai Silicon Oasis",
+        type: "residential", subtype: "Studio", units: 1, occupied: 1,
+        monthlyRent: 3900, value: 620000, handover: 2016, status: "good",
+        note: "Cheque cleared on time every quarter since 2023"
       }
     ],
 
-    /* Rent actually collected and operating expenses paid, by month. */
+    /* Rent actually collected and operating costs paid, by month. */
     monthly: [
-      { m: "Jan", rent: 98400,  expenses: 41200 },
-      { m: "Feb", rent: 101150, expenses: 33800 },
-      { m: "Mar", rent: 99800,  expenses: 46500 },
-      { m: "Apr", rent: 102900, expenses: 31400 },
-      { m: "May", rent: 102900, expenses: 38900 },
-      { m: "Jun", rent: 104350, expenses: 35200 },
-      { m: "Jul", rent: 103600, expenses: 29700 }
+      { m: "Jan", rent: 241800, expenses: 96400 },
+      { m: "Feb", rent: 248300, expenses: 71200 },
+      { m: "Mar", rent: 244100, expenses: 118500 },
+      { m: "Apr", rent: 252700, expenses: 64300 },
+      { m: "May", rent: 251900, expenses: 88700 },
+      { m: "Jun", rent: 255600, expenses: 73100 },
+      { m: "Jul", rent: 255600, expenses: 61900 }
     ],
 
     expenseCategories: [
-      { k: "Repairs & maintenance",   v: 71450 },
-      { k: "Management fee",          v: 57050 },
-      { k: "Property taxes",          v: 48300 },
-      { k: "Insurance",               v: 26400 },
-      { k: "Utilities (common area)", v: 19800 },
-      { k: "Capital improvements",    v: 14200 },
-      { k: "Landscaping & snow",      v: 12600 },
-      { k: "Legal & professional",    v: 6900  }
+      { k: "Service charges (Mollak)", v: 198400 },
+      { k: "Repairs & maintenance", v: 142600 },
+      { k: "Management fee", v: 87500 },
+      { k: "Chiller & DEWA (vacant units)", v: 51300 },
+      { k: "Insurance", v: 38200 },
+      { k: "Leasing & Ejari fees", v: 30100 },
+      { k: "Legal & compliance", v: 26000 }
+    ],
+
+    rentRoll: [
+      { unit: "Bloom Heights 704", tenant: "Vacant", rent: 0, ends: "—", state: "vacant" },
+      { unit: "Bloom Heights 1102", tenant: "M. Haddad", rent: 6900, ends: "12 Nov 2026", state: "current" },
+      { unit: "Bay Square 6 — Fl. 12", tenant: "Vacant", rent: 0, ends: "—", state: "vacant" },
+      { unit: "Bay Square 6 — Fl. 14", tenant: "Meridian Freight FZ", rent: 16400, ends: "31 Mar 2027", state: "current" },
+      { unit: "Sidra Plot 22", tenant: "J. & K. Okonkwo", rent: 32100, ends: "14 Apr 2027", state: "current" },
+      { unit: "Casa Viva 7-2", tenant: "S. Menon", rent: 13600, ends: "02 Sep 2026", state: "expiring" },
+      { unit: "Al Rigga Unit C", tenant: "Vacant", rent: 0, ends: "—", state: "vacant" },
+      { unit: "Al Quoz Shed 14", tenant: "Gulf Cold Chain LLC", rent: 28300, ends: "31 Dec 2029", state: "current" }
     ],
 
     workOrders: [
-      { id: "WO-4471", property: "Maple Court Apartments", issue: "Water heater replacement, Unit 9", opened: "Jul 24", status: "In progress", severity: "warn", cost: 1840 },
-      { id: "WO-4468", property: "The Harrow Building",    issue: "HVAC quarterly service, floors 2–3",  opened: "Jul 21", status: "Scheduled",   severity: "none", cost: 950  },
-      { id: "WO-4462", property: "Station Road Retail",    issue: "Storefront glass repair",             opened: "Jul 14", status: "Awaiting parts", severity: "warn", cost: 2260 },
-      { id: "WO-4455", property: "Birchwood Townhomes",    issue: "Gutter cleaning, all units",          opened: "Jul 09", status: "Completed",  severity: "good", cost: 640  },
-      { id: "WO-4449", property: "Northgate Business Park",issue: "Parking lot restriping",              opened: "Jul 02", status: "Completed",  severity: "good", cost: 3100 }
-    ],
-
-    leases: [
-      { property: "The Harrow Building",     tenant: "Kellerman & Voss LLP",   unit: "Suite 210", ends: "2026-09-30", rent: 4850, type: "commercial" },
-      { property: "Maple Court Apartments",  tenant: "R. Delgado",             unit: "Unit 2A",   ends: "2026-10-31", rent: 2050, type: "residential" },
-      { property: "Station Road Retail",     tenant: "Brightline Cycles",      unit: "Bay 2",     ends: "2026-11-30", rent: 3400, type: "commercial" },
-      { property: "Birchwood Townhomes",     tenant: "A. Petrov",              unit: "Unit 11",   ends: "2026-12-31", rent: 2150, type: "residential" },
-      { property: "Northgate Business Park", tenant: "Coastal Freight Co.",    unit: "Bay 3",     ends: "2027-01-31", rent: 5900, type: "commercial" }
+      { ref: "WO-3391", what: "AC compressor replacement", where: "Bloom Heights 704", state: "In progress", cost: 4200, when: "Opened 22 Jul" },
+      { ref: "WO-3387", what: "Annual pool & pump service", where: "Casa Viva Row 7", state: "Complete", cost: 3150, when: "Closed 19 Jul" },
+      { ref: "WO-3382", what: "Shopfront glazing repair", where: "Al Rigga Unit B", state: "Awaiting quote", cost: null, when: "Opened 15 Jul" },
+      { ref: "WO-3376", what: "Fire alarm panel certification", where: "Bay Square 6", state: "Complete", cost: 6800, when: "Closed 09 Jul" }
     ],
 
     activity: [
-      { title: "July owner distribution released", detail: "$73,900 transferred to account ••4192", when: "Jul 29", dot: "good" },
-      { title: "Rent collected — July",            detail: "40 of 41 leased units paid in full",     when: "Jul 28", dot: "good" },
-      { title: "Invoice approved",                 detail: "Water heater replacement — $1,840",      when: "Jul 25", dot: "" },
-      { title: "New application received",         detail: "Maple Court Unit 4B — screening started", when: "Jul 22", dot: "" },
-      { title: "Late notice issued",               detail: "Harrow Building Suite 120 — 6 days late", when: "Jul 08", dot: "warn" },
-      { title: "Mid-year statement published",     detail: "H1 2026 owner statement (PDF)",          when: "Jul 03", dot: "good" }
+      { icon: "cash", text: "Rent received — <b>Gulf Cold Chain LLC</b>, cheque 4 of 4", when: "31 Jul 2026" },
+      { icon: "doc", text: "June owner statement published", when: "28 Jul 2026" },
+      { icon: "key", text: "Viewing booked — <b>Bay Square 6, Floor 12</b>", when: "26 Jul 2026" },
+      { icon: "tool", text: "Work order <b>WO-3391</b> raised at Bloom Heights 704", when: "22 Jul 2026" },
+      { icon: "cash", text: "Owner distribution transferred — AED 168,400", when: "20 Jul 2026" },
+      { icon: "doc", text: "Ejari renewed — <b>Sidra Plot 22</b>", when: "16 Apr 2026" }
+    ],
+
+    distributions: [
+      { period: "July 2026", gross: 255600, costs: 61900, net: 193700, state: "Scheduled 05 Aug" },
+      { period: "June 2026", gross: 255600, costs: 73100, net: 182500, state: "Paid 05 Jul" },
+      { period: "May 2026", gross: 251900, costs: 88700, net: 163200, state: "Paid 05 Jun" },
+      { period: "April 2026", gross: 252700, costs: 64300, net: 188400, state: "Paid 05 May" },
+      { period: "March 2026", gross: 244100, costs: 118500, net: 125600, state: "Paid 06 Apr" }
+    ],
+
+    documents: [
+      { name: "Owner statement — July 2026", kind: "Statement", when: "28 Jul 2026" },
+      { name: "Owner statement — June 2026", kind: "Statement", when: "28 Jun 2026" },
+      { name: "Service charge invoice — Bloom Heights Q3", kind: "Invoice", when: "12 Jul 2026" },
+      { name: "Tenancy contract — Gulf Cold Chain LLC", kind: "Contract", when: "04 Jan 2026" },
+      { name: "Ejari certificate — Sidra Plot 22", kind: "Certificate", when: "16 Apr 2026" },
+      { name: "Building insurance schedule 2026", kind: "Policy", when: "02 Jan 2026" }
     ]
   },
 
-  "kestrel@demo.com": {
-    password: "demo1234",
-    name: "Marcus Reyes",
-    entity: "Kestrel Holdings LLC",
-    since: "2015",
-    manager: { name: "Priya Raman", role: "Director, Commercial Assets", phone: "(555) 014-2264" },
+  "kestrel@demo.ae": {
+    password: "alnoor2026",
+    name: "Idris Kamau",
+    entity: "Kestrel Gulf Investments",
+    since: "2022",
+    manager: {
+      name: "Noor Sheikh", role: "Commercial Portfolio Manager",
+      phone: "+971 4 555 0177", email: "noor.sheikh@alnoor.example"
+    },
 
     properties: [
       {
-        id: "K-201", name: "Kestrel Tower", address: "1200 Market St, Riverton",
-        type: "commercial", subtype: "Class A office", units: 14, occupied: 12,
-        monthlyRent: 61500, value: 11200000, yearBuilt: 2008, status: "warn",
-        note: "Floors 9 & 11 marketed — anchor tenant renewed 10 yrs"
+        id: "KG-01", name: "Clover Bay — Half Floor 18", community: "Business Bay",
+        type: "commercial", subtype: "Office", units: 1, occupied: 1,
+        monthlyRent: 27500, value: 3950000, handover: 2016, status: "good",
+        note: "Single covenant tenant, lease to June 2028"
       },
       {
-        id: "K-202", name: "Fairview Logistics Center", address: "4400 Depot Rd, Ashford",
-        type: "commercial", subtype: "Industrial", units: 3, occupied: 3,
-        monthlyRent: 38900, value: 7400000, yearBuilt: 2016, status: "good",
-        note: "Triple-net, fully leased through 2030"
+        id: "KG-02", name: "JLT Cluster R — Units 8–11", community: "Jumeirah Lake Towers",
+        type: "commercial", subtype: "Office suites", units: 4, occupied: 3,
+        monthlyRent: 41200, value: 6100000, handover: 2010, status: "warn",
+        note: "Unit 10 handed back in June — refit priced at AED 92,000"
       },
       {
-        id: "K-203", name: "Waverly Shops", address: "15 Waverly Sq, Riverton",
-        type: "commercial", subtype: "Retail", units: 8, occupied: 6,
-        monthlyRent: 22750, value: 3850000, yearBuilt: 1996, status: "warn",
-        note: "Two units vacant — façade refresh underway"
+        id: "KG-03", name: "DIP Logistics Bay 4", community: "Dubai Investments Park",
+        type: "commercial", subtype: "Warehouse", units: 1, occupied: 1,
+        monthlyRent: 36800, value: 5400000, handover: 2013, status: "good",
+        note: "Tenant exercised the five-year extension in February"
       },
       {
-        id: "K-204", name: "Anchor Point Flex", address: "77 Anchor Pt, Ashford",
-        type: "commercial", subtype: "Flex", units: 5, occupied: 5,
-        monthlyRent: 19400, value: 2950000, yearBuilt: 2013, status: "good",
-        note: "Fully leased — CAM reconciliation complete"
+        id: "KG-04", name: "Motor City Retail Parade", community: "Motor City",
+        type: "commercial", subtype: "Retail units", units: 5, occupied: 5,
+        monthlyRent: 44600, value: 7300000, handover: 2009, status: "good",
+        note: "Fully let — pharmacy renewed for a further three years"
       }
     ],
 
     monthly: [
-      { m: "Jan", rent: 138200, expenses: 52400 },
-      { m: "Feb", rent: 141900, expenses: 48600 },
-      { m: "Mar", rent: 140050, expenses: 61300 },
-      { m: "Apr", rent: 142550, expenses: 44900 },
-      { m: "May", rent: 142550, expenses: 57800 },
-      { m: "Jun", rent: 144100, expenses: 49500 },
-      { m: "Jul", rent: 142550, expenses: 46200 }
+      { m: "Jan", rent: 152400, expenses: 44100 },
+      { m: "Feb", rent: 152400, expenses: 38600 },
+      { m: "Mar", rent: 149800, expenses: 67200 },
+      { m: "Apr", rent: 149800, expenses: 41300 },
+      { m: "May", rent: 146100, expenses: 92800 },
+      { m: "Jun", rent: 143300, expenses: 55400 },
+      { m: "Jul", rent: 150100, expenses: 39900 }
     ],
 
     expenseCategories: [
-      { k: "Repairs & maintenance",   v: 94300 },
-      { k: "Management fee",          v: 79350 },
-      { k: "Property taxes",          v: 78400 },
-      { k: "Insurance",               v: 41200 },
-      { k: "Utilities (common area)", v: 32600 },
-      { k: "Landscaping & snow",      v: 14900 },
-      { k: "Capital improvements",    v: 12050 },
-      { k: "Legal & professional",    v: 7900  }
+      { k: "Service charges (Mollak)", v: 121700 },
+      { k: "Repairs & maintenance", v: 96400 },
+      { k: "Fit-out & reinstatement", v: 92000 },
+      { k: "Management fee", v: 52300 },
+      { k: "Insurance", v: 24800 },
+      { k: "Leasing & Ejari fees", v: 21400 },
+      { k: "Legal & compliance", v: 20700 }
+    ],
+
+    rentRoll: [
+      { unit: "Clover Bay Fl. 18", tenant: "Harrow Legal Consultants", rent: 27500, ends: "30 Jun 2028", state: "current" },
+      { unit: "JLT Cluster R — 8", tenant: "Ampere Systems FZE", rent: 14300, ends: "31 Oct 2026", state: "expiring" },
+      { unit: "JLT Cluster R — 9", tenant: "Sable Marine Services", rent: 13600, ends: "15 Feb 2027", state: "current" },
+      { unit: "JLT Cluster R — 10", tenant: "Vacant", rent: 0, ends: "—", state: "vacant" },
+      { unit: "JLT Cluster R — 11", tenant: "Corniche Media DMCC", rent: 13300, ends: "31 Jul 2027", state: "current" },
+      { unit: "DIP Logistics Bay 4", tenant: "Northwind Distribution", rent: 36800, ends: "31 Jan 2031", state: "current" },
+      { unit: "Motor City Parade A–E", tenant: "5 tenants (see schedule)", rent: 44600, ends: "Various", state: "current" }
     ],
 
     workOrders: [
-      { id: "WO-8812", property: "Kestrel Tower",             issue: "Elevator bank 2 modernization, phase 1", opened: "Jul 26", status: "In progress",    severity: "warn", cost: 18400 },
-      { id: "WO-8807", property: "Waverly Shops",             issue: "Façade tuckpointing, north elevation",   opened: "Jul 19", status: "In progress",    severity: "none", cost: 9600  },
-      { id: "WO-8801", property: "Fairview Logistics Center", issue: "Dock leveler 4 hydraulic repair",        opened: "Jul 11", status: "Awaiting parts", severity: "warn", cost: 4250  },
-      { id: "WO-8794", property: "Anchor Point Flex",         issue: "Roof drain clearing, annual",            opened: "Jul 05", status: "Completed",     severity: "good", cost: 1180  },
-      { id: "WO-8788", property: "Kestrel Tower",             issue: "Lobby lighting retrofit to LED",         opened: "Jun 27", status: "Completed",     severity: "good", cost: 7400  }
-    ],
-
-    leases: [
-      { property: "Waverly Shops",             tenant: "Meridian Optics",     unit: "Unit 4",     ends: "2026-08-31", rent: 3900,  type: "commercial" },
-      { property: "Kestrel Tower",             tenant: "Halden Advisory",     unit: "Floor 6",    ends: "2026-10-31", rent: 11200, type: "commercial" },
-      { property: "Anchor Point Flex",         tenant: "Rowe Fabrication",    unit: "Bay B",      ends: "2027-02-28", rent: 4300,  type: "commercial" },
-      { property: "Kestrel Tower",             tenant: "Sable Data Group",    unit: "Floor 12",   ends: "2027-05-31", rent: 9750,  type: "commercial" },
-      { property: "Fairview Logistics Center", tenant: "Northline Freight",   unit: "Building A", ends: "2030-06-30", rent: 21400, type: "commercial" }
+      { ref: "WO-3402", what: "Unit 10 strip-out and reinstatement", where: "JLT Cluster R", state: "In progress", cost: 92000, when: "Opened 02 Jul" },
+      { ref: "WO-3395", what: "Loading dock levelling repair", where: "DIP Logistics Bay 4", state: "Complete", cost: 11400, when: "Closed 24 Jul" },
+      { ref: "WO-3390", what: "Parade signage relamping", where: "Motor City Parade", state: "Complete", cost: 2600, when: "Closed 17 Jul" }
     ],
 
     activity: [
-      { title: "July owner distribution released", detail: "$96,350 transferred to account ••7731",   when: "Jul 30", dot: "good" },
-      { title: "CAM reconciliation issued",        detail: "Anchor Point Flex — 5 tenants billed",    when: "Jul 27", dot: "good" },
-      { title: "LOI received",                     detail: "Kestrel Tower Floor 9 — 7,400 sq ft",     when: "Jul 23", dot: "good" },
-      { title: "Capital project approved",         detail: "Elevator modernization phase 1 — $18,400", when: "Jul 18", dot: "" },
-      { title: "Lease expiring in 60 days",        detail: "Waverly Shops Unit 4 — renewal offer sent", when: "Jul 12", dot: "warn" },
-      { title: "Insurance renewal bound",          detail: "Portfolio policy — 4.2% premium increase", when: "Jul 02", dot: "" }
+      { icon: "tool", text: "Reinstatement 60% complete — <b>JLT Unit 10</b>", when: "30 Jul 2026" },
+      { icon: "doc", text: "June owner statement published", when: "28 Jul 2026" },
+      { icon: "cash", text: "Rent received — <b>Northwind Distribution</b>", when: "25 Jul 2026" },
+      { icon: "key", text: "Renewal notice served — <b>Ampere Systems FZE</b>", when: "18 Jul 2026" },
+      { icon: "cash", text: "Owner distribution transferred — AED 110,200", when: "05 Jul 2026" }
+    ],
+
+    distributions: [
+      { period: "July 2026", gross: 150100, costs: 39900, net: 110200, state: "Scheduled 05 Aug" },
+      { period: "June 2026", gross: 143300, costs: 55400, net: 87900, state: "Paid 05 Jul" },
+      { period: "May 2026", gross: 146100, costs: 92800, net: 53300, state: "Paid 05 Jun" },
+      { period: "April 2026", gross: 149800, costs: 41300, net: 108500, state: "Paid 05 May" },
+      { period: "March 2026", gross: 149800, costs: 67200, net: 82600, state: "Paid 06 Apr" }
+    ],
+
+    documents: [
+      { name: "Owner statement — July 2026", kind: "Statement", when: "28 Jul 2026" },
+      { name: "Owner statement — June 2026", kind: "Statement", when: "28 Jun 2026" },
+      { name: "Reinstatement schedule — JLT Unit 10", kind: "Schedule", when: "02 Jul 2026" },
+      { name: "Lease extension — Northwind Distribution", kind: "Contract", when: "11 Feb 2026" },
+      { name: "Building insurance schedule 2026", kind: "Policy", when: "02 Jan 2026" }
     ]
   }
 };
 
-/* ------------------------------------------------------------- derived ---- */
+/* --- Derived portfolio figures -----------------------------------------
+   Computed from the rows above so nothing is stated twice.
+   ---------------------------------------------------------------------- */
 
-NG.derive = function (account) {
-  const props = account.properties;
-  const sum = (arr, f) => arr.reduce((a, b) => a + f(b), 0);
+AN.totals = function (account) {
+  var props = account.properties;
+  var units = 0, occupied = 0, monthlyRent = 0, value = 0;
 
-  const units = sum(props, p => p.units);
-  const occupied = sum(props, p => p.occupied);
-  const rentYtd = sum(account.monthly, m => m.rent);
-  const expensesYtd = sum(account.monthly, m => m.expenses);
+  props.forEach(function (p) {
+    units += p.units;
+    occupied += p.occupied;
+    monthlyRent += p.monthlyRent;
+    value += p.value;
+  });
 
-  const last = account.monthly[account.monthly.length - 1];
-  const prev = account.monthly[account.monthly.length - 2];
+  var rentYtd = 0, expensesYtd = 0;
+  account.monthly.forEach(function (m) {
+    rentYtd += m.rent;
+    expensesYtd += m.expenses;
+  });
+
+  var noiYtd = rentYtd - expensesYtd;
 
   return {
-    propertyCount: props.length,
-    residentialCount: props.filter(p => p.type === "residential").length,
-    commercialCount: props.filter(p => p.type === "commercial").length,
-    units,
-    occupied,
+    properties: props.length,
+    units: units,
+    occupied: occupied,
     vacant: units - occupied,
-    occupancy: units ? occupied / units : 0,
-    portfolioValue: sum(props, p => p.value),
-    monthlyRentRoll: sum(props, p => p.monthlyRent),
-    rentYtd,
-    expensesYtd,
-    netYtd: rentYtd - expensesYtd,
-    marginYtd: rentYtd ? (rentYtd - expensesYtd) / rentYtd : 0,
-    lastMonth: last,
-    prevMonth: prev,
-    netChangePct: prev && (prev.rent - prev.expenses)
-      ? ((last.rent - last.expenses) - (prev.rent - prev.expenses)) / (prev.rent - prev.expenses)
-      : 0,
-    openWorkOrders: account.workOrders.filter(w => w.status !== "Completed").length,
-    openWorkOrderCost: sum(account.workOrders.filter(w => w.status !== "Completed"), w => w.cost)
+    occupancy: units ? (occupied / units) * 100 : 0,
+    monthlyRent: monthlyRent,
+    annualRent: monthlyRent * 12,
+    value: value,
+    grossYield: value ? ((monthlyRent * 12) / value) * 100 : 0,
+    rentYtd: rentYtd,
+    expensesYtd: expensesYtd,
+    noiYtd: noiYtd,
+    marginYtd: rentYtd ? (noiYtd / rentYtd) * 100 : 0,
+    /* Net yield uses annualised year-to-date NOI against capital value. */
+    netYield: value ? ((noiYtd / account.monthly.length) * 12 / value) * 100 : 0
   };
 };
 
-/* ------------------------------------------------------------ format ------ */
-
-NG.fmt = {
-  money(n, opts) {
-    const o = opts || {};
-    return new Intl.NumberFormat("en-US", {
-      style: "currency", currency: "USD",
-      minimumFractionDigits: o.cents ? 2 : 0,
-      maximumFractionDigits: o.cents ? 2 : 0
-    }).format(n);
-  },
-  /* Compact form for stat tiles: $15.3M, $713K */
-  moneyShort(n) {
-    const abs = Math.abs(n);
-    if (abs >= 1e6) return "$" + (n / 1e6).toFixed(abs >= 1e7 ? 1 : 2).replace(/\.0+$/, "") + "M";
-    if (abs >= 1e4) return "$" + Math.round(n / 1e3) + "K";
-    return NG.fmt.money(n);
-  },
-  pct(n, digits) {
-    return (n * 100).toFixed(digits === undefined ? 1 : digits) + "%";
-  },
-  num(n) { return new Intl.NumberFormat("en-US").format(n); },
-  date(iso) {
-    const d = new Date(iso + "T00:00:00");
-    return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-  },
-  monthsUntil(iso) {
-    const now = new Date("2026-07-31T00:00:00");
-    const d = new Date(iso + "T00:00:00");
-    return Math.max(0, Math.round((d - now) / (1000 * 60 * 60 * 24 * 30.44)));
-  }
+/* Percentage change between the last two months of a series. */
+AN.momChange = function (series, key) {
+  if (series.length < 2) return 0;
+  var last = series[series.length - 1][key];
+  var prev = series[series.length - 2][key];
+  if (!prev) return 0;
+  return ((last - prev) / prev) * 100;
 };

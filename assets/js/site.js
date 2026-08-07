@@ -1,71 +1,107 @@
 /* ==========================================================================
-   Shared site behaviour: theme toggle, mobile nav, footer year, demo forms.
+   Global UI: theme, navigation, sticky header, demo form handling.
+   Runs on every page. No dependencies.
    ========================================================================== */
 
-window.NG = window.NG || {};
+(function () {
+  "use strict";
 
-NG.theme = {
-  KEY: "ng.theme",
-  apply(mode) {
-    if (mode === "light" || mode === "dark") {
-      document.documentElement.setAttribute("data-theme", mode);
-      localStorage.setItem(this.KEY, mode);
-    } else {
-      document.documentElement.removeAttribute("data-theme");
-      localStorage.removeItem(this.KEY);
-    }
-  },
-  current() {
-    const stamped = document.documentElement.getAttribute("data-theme");
-    if (stamped) return stamped;
+  var root = document.documentElement;
+
+  /* --- Theme ------------------------------------------------------------ */
+
+  var STORE = "alnoor.theme";
+
+  function stored() {
+    try { return localStorage.getItem(STORE); } catch (e) { return null; }
+  }
+
+  function apply(theme) {
+    if (theme === "light" || theme === "dark") root.setAttribute("data-theme", theme);
+    else root.removeAttribute("data-theme");
+  }
+
+  function current() {
+    var set = root.getAttribute("data-theme");
+    if (set) return set;
     return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-  },
-  toggle() { this.apply(this.current() === "dark" ? "light" : "dark"); }
-};
+  }
 
-document.addEventListener("DOMContentLoaded", function () {
+  apply(stored());
 
-  /* Theme toggle */
-  document.querySelectorAll("[data-theme-toggle]").forEach(btn => {
-    btn.addEventListener("click", () => {
-      NG.theme.toggle();
-      btn.setAttribute("aria-label",
-        NG.theme.current() === "dark" ? "Switch to light theme" : "Switch to dark theme");
-    });
+  document.addEventListener("click", function (e) {
+    var btn = e.target.closest("[data-theme-toggle]");
+    if (!btn) return;
+    var next = current() === "dark" ? "light" : "dark";
+    apply(next);
+    try { localStorage.setItem(STORE, next); } catch (err) { /* private mode */ }
+    btn.setAttribute("aria-label", next === "dark" ? "Switch to light theme" : "Switch to dark theme");
   });
 
-  /* Mobile nav */
-  const navToggle = document.querySelector("[data-nav-toggle]");
-  const nav = document.querySelector("[data-nav]");
-  if (navToggle && nav) {
-    navToggle.addEventListener("click", () => {
-      const open = nav.classList.toggle("is-open");
-      navToggle.setAttribute("aria-expanded", String(open));
+  /* --- Mobile navigation ------------------------------------------------ */
+
+  var burger = document.querySelector("[data-burger]");
+  var nav = document.getElementById("primary-nav");
+
+  if (burger && nav) {
+    burger.addEventListener("click", function () {
+      var open = nav.classList.toggle("is-open");
+      burger.setAttribute("aria-expanded", String(open));
+    });
+    nav.addEventListener("click", function (e) {
+      if (e.target.tagName === "A") {
+        nav.classList.remove("is-open");
+        burger.setAttribute("aria-expanded", "false");
+      }
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && nav.classList.contains("is-open")) {
+        nav.classList.remove("is-open");
+        burger.setAttribute("aria-expanded", "false");
+        burger.focus();
+      }
     });
   }
 
-  /* Footer year */
-  document.querySelectorAll("[data-year]").forEach(el => {
-    el.textContent = new Date().getFullYear();
+  /* --- Sticky header shadow --------------------------------------------- */
+
+  var masthead = document.querySelector(".masthead");
+  if (masthead) {
+    var onScroll = function () {
+      masthead.classList.toggle("is-stuck", window.scrollY > 8);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+  }
+
+  /* --- Current year ----------------------------------------------------- */
+
+  Array.prototype.forEach.call(document.querySelectorAll("[data-year]"), function (el) {
+    el.textContent = String(new Date().getFullYear());
   });
 
-  /* Mark the current page in the nav without hand-editing every file */
-  const here = location.pathname.split("/").pop() || "index.html";
-  document.querySelectorAll("[data-nav] a, .portal-nav a").forEach(a => {
-    const target = a.getAttribute("href").split("/").pop();
-    if (target === here) a.setAttribute("aria-current", "page");
-  });
+  /* --- Demo forms -------------------------------------------------------
+     Nothing is transmitted anywhere. The form validates, then swaps itself
+     for a confirmation so the flow can be walked end to end.
+     -------------------------------------------------------------------- */
 
-  /* Demo forms never submit anywhere — they acknowledge and reset. */
-  document.querySelectorAll("[data-demo-form]").forEach(form => {
-    const ok = form.querySelector("[data-form-success]");
-    form.addEventListener("submit", e => {
+  Array.prototype.forEach.call(document.querySelectorAll("[data-demo-form]"), function (form) {
+    form.addEventListener("submit", function (e) {
       e.preventDefault();
-      if (ok) {
-        ok.removeAttribute("hidden");
-        ok.scrollIntoView({ behavior: "smooth", block: "center" });
-      }
-      form.reset();
+      if (!form.reportValidity()) return;
+
+      var done = document.getElementById(form.getAttribute("data-demo-form"));
+      if (!done) return;
+
+      var name = (form.querySelector('[name="name"]') || {}).value || "";
+      var slot = done.querySelector("[data-fill-name]");
+      if (slot) slot.textContent = name.trim().split(/\s+/)[0] || "there";
+
+      form.hidden = true;
+      done.hidden = false;
+      done.setAttribute("tabindex", "-1");
+      done.focus();
+      done.scrollIntoView({ block: "center", behavior: "smooth" });
     });
   });
-});
+})();

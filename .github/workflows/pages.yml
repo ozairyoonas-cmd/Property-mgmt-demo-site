@@ -2,7 +2,7 @@ name: Deploy to GitHub Pages
 
 on:
   push:
-    branches: [claude/github-repo-connection-8nq6xb]
+    branches: [claude/alnoor-property-management-z2c4b3]
   workflow_dispatch:
 
 permissions:
