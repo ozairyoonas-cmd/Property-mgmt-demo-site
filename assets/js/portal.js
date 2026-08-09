@@ -77,17 +77,17 @@
     set("kpi-cost-d", delta(AN.momChange(a.monthly, "expenses")) + " on last month");
 
     set("kpi-occ", AN.pct(t.occupancy, 0));
-    set("kpi-occ-d", t.occupied + " of " + t.units + " units let · " + t.vacant + " vacant");
+    set("kpi-occ-d", t.occupied + " of " + t.units + " units leased · " + t.vacant + " vacant");
 
     set("kpi-value", AN.money(t.value, { compact: true }));
-    set("kpi-value-d", "Gross yield " + AN.pct(t.grossYield) + " · net " + AN.pct(t.netYield));
+    set("kpi-value-d", "Gross yield " + AN.pct(t.grossYield) + " · cap rate " + AN.pct(t.netYield));
 
     set("kpi-props", String(t.properties));
     set("kpi-props-d", AN.money(t.monthlyRent) + " contracted per month");
 
     /* Rent vs operating costs — two measures, one shared axis. */
     AN.groupedBars(document.getElementById("chart-cashflow"), {
-      label: "Rent collected and operating costs by month, in dirhams",
+      label: "Rent collected and operating costs by month, in dollars",
       labels: a.monthly.map(function (m) { return m.m; }),
       series: [
         { name: "Rent collected", values: a.monthly.map(function (m) { return m.rent; }) },
@@ -98,7 +98,7 @@
 
     /* Where the money went — one measure across categories. */
     AN.rankedBars(document.getElementById("chart-costs"), {
-      label: "Operating costs by category, year to date, in dirhams",
+      label: "Operating costs by category, year to date, in dollars",
       rows: a.expenseCategories.map(function (c) { return { k: c.k, v: c.v }; }),
       fmt: function (v) { return AN.money(v, { compact: true }); }
     });
@@ -170,14 +170,14 @@
           '<span class="pill ' + tone + '"><i class="dot"></i>' +
           (p.status === "warn" ? "Attention" : "On track") + "</span></div>" +
           '<h3 class="mt-3">' + AN.esc(p.name) + "</h3>" +
-          '<p class="small muted">' + AN.esc(p.community) + " · handover " + p.handover + "</p>" +
+          '<p class="small muted">' + AN.esc(p.community) + " · built " + p.built + "</p>" +
           '<div class="mt-4 flex between small"><span class="muted">Occupancy</span>' +
           '<span class="num"><strong>' + AN.pct(occ, 0) + "</strong> · " +
           p.occupied + "/" + p.units + " units</span></div>" +
           '<div class="meter mt-2"><i style="width:' + occ.toFixed(1) + '%"></i></div>' +
           '<div class="mt-4 flex between small"><span class="muted">Monthly rent</span>' +
           '<span class="num"><strong>' + AN.money(p.monthlyRent) + "</strong></span></div>" +
-          '<div class="mt-2 flex between small"><span class="muted">Capital value</span>' +
+          '<div class="mt-2 flex between small"><span class="muted">Market value</span>' +
           '<span class="num">' + AN.money(p.value, { compact: true }) + "</span></div>" +
           '<div class="mt-2 flex between small"><span class="muted">Gross yield</span>' +
           '<span class="num">' + AN.pct(yieldPct) + "</span></div>" +
@@ -241,7 +241,7 @@
     set("st-table", body);
 
     AN.rankedBars(document.getElementById("chart-costs-2"), {
-      label: "Operating costs by category, year to date, in dirhams",
+      label: "Operating costs by category, year to date, in dollars",
       rows: a.expenseCategories.map(function (c) { return { k: c.k, v: c.v }; }),
       fmt: function (v) { return AN.money(v, { compact: true }); }
     });

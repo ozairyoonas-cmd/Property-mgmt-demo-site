@@ -6,15 +6,15 @@
      AN.rankedBars   a single measure compared across categories
 
    House rules held here: one y-axis and never a second; bars capped at 24px
-   with a 4px rounded data-end and a square baseline; a 2px surface-coloured
-   gap between touching bars; recessive hairline gridlines; series colour on
+   with a 4px rounded data-end and a square baseline; a 2px surface-colored
+   gap between touching bars; recessive hairline gridlines; series color on
    the mark only, every glyph of text in an ink token; a legend whenever two
    series share a frame; hover tooltips; and a table view of the same numbers
-   for anyone the colours fail.
+   for anyone the colors fail.
 
-   Series colours are read from CSS custom properties so light and dark are
+   Series colors are read from CSS custom properties so light and dark are
    two designed palettes rather than one auto-inverted one. Both pairs were
-   run through a colour-vision-deficiency check against the surfaces actually
+   run through a color-vision-deficiency check against the surfaces actually
    used — worst adjacent pair 12.4 ΔE light, 10.4 dark under protanopia, on a
    floor of 8.
    ========================================================================== */
@@ -38,12 +38,17 @@
     return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
   }
 
-  function niceMax(v) {
-    if (!(v > 0)) return 1;
-    var p = Math.pow(10, Math.floor(Math.log10(v)));
-    var n = v / p;
-    var s = n <= 1 ? 1 : n <= 1.5 ? 1.5 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 3 ? 3 : n <= 4 ? 4 : n <= 5 ? 5 : n <= 7.5 ? 7.5 : 10;
-    return s * p;
+  /* Pick the axis top and the tick count together, so every gridline lands on
+     a round number. Choosing a "nice" maximum first and then dividing it by a
+     fixed tick count is what produces axes labelled 19K / 38K / 56K. */
+  function scale(dataMax, target) {
+    if (!(dataMax > 0)) return { max: 1, ticks: 1 };
+    var raw = dataMax / (target || 4);
+    var p = Math.pow(10, Math.floor(Math.log10(raw)));
+    var n = raw / p;
+    var step = (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p;
+    var max = Math.ceil(dataMax / step) * step;
+    return { max: max, ticks: Math.max(1, Math.round(max / step)) };
   }
 
   /* Rounded at the data end, square where it meets the baseline. */
@@ -111,7 +116,7 @@
 
   /* --- Legend and table view -------------------------------------------
      The table is the accessible twin of every chart: identical numbers, no
-     colour required to read them.
+     color required to read them.
      -------------------------------------------------------------------- */
 
   function legendFor(series) {
@@ -186,7 +191,7 @@
     if (window.ResizeObserver) new ResizeObserver(render).observe(frame);
     else window.addEventListener("resize", render);
 
-    /* Series colours are theme-dependent, so redraw when the theme moves. */
+    /* Series colors are theme-dependent, so redraw when the theme moves. */
     new MutationObserver(function () { last = 0; render(); })
       .observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
     window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function () {
@@ -227,9 +232,10 @@
       var pw = Math.max(10, W - pad.l - pad.r);
       var ph = Math.max(10, H - pad.t - pad.b);
 
-      var max = 0;
-      series.forEach(function (s) { s.values.forEach(function (v) { if (v > max) max = v; }); });
-      max = niceMax(max);
+      var peak = 0;
+      series.forEach(function (s) { s.values.forEach(function (v) { if (v > peak) peak = v; }); });
+      var axis = scale(peak, H < 260 ? 3 : 4);
+      var max = axis.max;
 
       var svg = el("svg", {
         viewBox: "0 0 " + W + " " + H, width: W, height: H,
@@ -237,7 +243,7 @@
       });
 
       /* Gridlines + y labels */
-      var ticks = 4;
+      var ticks = axis.ticks;
       for (var t = 0; t <= ticks; t++) {
         var v = (max / ticks) * t;
         var y = pad.t + ph - (v / max) * ph;
@@ -328,7 +334,7 @@
       var pad = { t: 6, r: narrow ? 74 : 92, b: 6, l: narrow ? 8 : 186 };
       var H = pad.t + pad.b + rowH * data.length;
       var pw = Math.max(10, W - pad.l - pad.r);
-      var max = niceMax(data[0] ? data[0].v : 1);
+      var max = scale(data[0] ? data[0].v : 1).max;
 
       var svg = el("svg", {
         viewBox: "0 0 " + W + " " + H, width: W, height: H,

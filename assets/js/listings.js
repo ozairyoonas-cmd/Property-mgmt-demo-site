@@ -27,7 +27,7 @@
 
   /* --- Artwork ----------------------------------------------------------
      A layered elevation: sky, a disc, a far skyline, then a foreground built
-     to suit the asset type. Colours come from CSS tokens so the drawings
+     to suit the asset type. Colors come from CSS tokens so the drawings
      follow the theme.
      -------------------------------------------------------------------- */
 
@@ -82,7 +82,7 @@
     }
 
     /* Foreground, by asset type */
-    if (type === "villa" || type === "townhouse") {
+    if (type === "house" || type === "townhome") {
       var bx = 96, bwid = 208, bhgt = 84, by = ground - bhgt;
       s += '<path d="M' + (bx - 14) + ',' + by + ' L' + (bx + bwid / 2) + ',' + (by - 34) +
         ' L' + (bx + bwid + 14) + ',' + by + ' Z" fill="var(--art-accent)"/>';
@@ -90,10 +90,12 @@
       s += windows(bx, by, bwid, bhgt - 26, 4, 1, rnd);
       s += '<rect x="' + (bx + bwid / 2 - 15) + '" y="' + (ground - 40) +
         '" width="30" height="40" rx="2" fill="var(--art-win)" opacity=".85"/>';
-      /* A palm, because this is Dubai. */
-      s += '<rect x="60" y="' + (ground - 56) + '" width="4" height="56" fill="var(--art-near)"/>' +
-        '<path d="M62,' + (ground - 58) + ' q-24,-8 -30,6 q18,-4 30,4 q12,-18 32,-10 q-18,2 -32,10 q0,-20 16,-28 q-12,6 -16,18Z" fill="var(--art-near)"/>';
-    } else if (type === "warehouse") {
+      /* A Georgia pine on the lot line. */
+      s += '<rect x="56" y="' + (ground - 30) + '" width="5" height="30" fill="var(--art-near)"/>';
+      s += '<path d="M58.5,' + (ground - 96) + ' L74,' + (ground - 62) + ' L64,' + (ground - 62) +
+        ' L78,' + (ground - 34) + ' L39,' + (ground - 34) + ' L53,' + (ground - 62) +
+        ' L43,' + (ground - 62) + ' Z" fill="var(--art-near)"/>';
+    } else if (type === "industrial") {
       var wx = 62, ww = 276, wh = 68, wy = ground - wh;
       s += '<path d="M' + wx + ',' + wy + ' L' + (wx + 34) + ',' + (wy - 20) +
         ' L' + (wx + ww) + ',' + (wy - 20) + ' L' + (wx + ww) + ',' + wy + ' Z" fill="var(--art-accent)"/>';
@@ -103,7 +105,7 @@
           '" width="46" height="' + (wh - 20) + '" rx="2" fill="var(--art-win)" opacity=".7"/>';
       }
     } else if (type === "retail") {
-      /* A parade: upper storey, an awning, then glazing split into bays. */
+      /* A strip center: upper story, an awning, then glazing split into bays. */
       var rx = 70, rw = 260, rh = 128, ry = ground - rh;
       s += '<rect x="' + rx + '" y="' + ry + '" width="' + rw + '" height="' + rh + '" fill="var(--art-near)"/>';
       s += windows(rx, ry, rw, 56, 5, 2, rnd);
@@ -151,7 +153,7 @@
 
   AN.listingCard = function (p) {
     var price = p.purpose === "rent"
-      ? AN.money(p.price) + ' <span>/ year</span>'
+      ? AN.money(p.price) + ' <span>/ month</span>'
       : AN.money(p.price);
 
     var meta = "";
@@ -159,20 +161,21 @@
       meta += "<span>" + icon("bed") + (p.beds === 0 ? "Studio" : p.beds + " bed") + "</span>";
     }
     meta += "<span>" + icon("bath") + p.baths + " bath</span>";
-    meta += "<span>" + icon("area") + p.area.toLocaleString("en-AE") + " sq ft</span>";
+    meta += "<span>" + icon("area") + p.area.toLocaleString(AN.LOCALE) + " sq ft</span>";
     if (p.parking) meta += "<span>" + icon("car") + p.parking + "</span>";
 
     return '<article class="listing">' +
       '<div class="listing__media">' + AN.artwork(p.type, p.ref) +
       '<span class="listing__tag' + (p.purpose === "sale" ? " listing__tag--gold" : "") + '">' +
-      (p.purpose === "sale" ? "For sale" : "To let") + "</span></div>" +
+      (p.purpose === "sale" ? "For sale" : "For rent") + "</span></div>" +
       '<div class="listing__body">' +
       '<p class="listing__price">' + price + "</p>" +
       '<h3 class="listing__name">' + AN.esc(p.name) + "</h3>" +
       '<p class="listing__loc">' + AN.esc(p.community) + " · Ref " + AN.esc(p.ref) + "</p>" +
       '<p class="small muted mt-3">' + AN.esc(p.blurb) + "</p>" +
       '<div class="mt-3"><span class="pill">' + AN.esc(AN.TYPE_LABEL[p.type]) + "</span> " +
-      '<span class="pill pill--gold">' + AN.esc(p.badge) + "</span></div>" +
+      '<span class="pill pill--gold">' + AN.esc(p.badge) + "</span> " +
+      '<span class="pill">' + AN.esc(p.lease) + "</span></div>" +
       '<div class="listing__meta">' + meta + "</div>" +
       "</div></article>";
   };
@@ -191,7 +194,12 @@
     var params = new URLSearchParams(window.location.search);
     var initial = params.get("purpose");
 
-    var state = { purpose: initial === "sale" || initial === "rent" ? initial : "all", type: "all", max: "any" };
+    /* A monthly rent and a sale price are not on the same scale, so a price
+       threshold carries the purpose it belongs to and implies that filter. */
+    var state = {
+      purpose: initial === "sale" || initial === "rent" ? initial : "all",
+      type: "all", max: "any", maxFor: null
+    };
 
     Array.prototype.forEach.call(form.querySelectorAll("[data-purpose]"), function (b) {
       b.setAttribute("aria-pressed", String(b.getAttribute("data-purpose") === state.purpose));
@@ -200,7 +208,10 @@
     function matches(p) {
       if (state.purpose !== "all" && p.purpose !== state.purpose) return false;
       if (state.type !== "all" && p.type !== state.type) return false;
-      if (state.max !== "any" && p.price > Number(state.max)) return false;
+      if (state.max !== "any") {
+        if (state.maxFor && p.purpose !== state.maxFor) return false;
+        if (p.price > Number(state.max)) return false;
+      }
       return true;
     }
 
@@ -223,7 +234,11 @@
 
     form.addEventListener("change", function (e) {
       if (e.target.name === "type") state.type = e.target.value;
-      if (e.target.name === "max") state.max = e.target.value;
+      if (e.target.name === "max") {
+        state.max = e.target.value;
+        var opt = e.target.options[e.target.selectedIndex];
+        state.maxFor = (opt && opt.getAttribute("data-for")) || null;
+      }
       render();
     });
 

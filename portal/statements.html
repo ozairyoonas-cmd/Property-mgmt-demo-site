@@ -76,7 +76,7 @@
       <div class="panel__head">
         <div>
           <h2>Operating statement</h2>
-          <p>Month by month, reconciled to the client account.</p>
+          <p>Month by month, reconciled to the trust account.</p>
         </div>
         <button class="btn btn--ghost btn--sm" type="button" onclick="window.print()">Print</button>
       </div>
@@ -97,7 +97,7 @@
       </section>
 
       <section class="panel">
-        <div class="panel__head"><div><h2>Owner distributions</h2><p>Transferred by the 5th of the following month.</p></div></div>
+        <div class="panel__head"><div><h2>Owner distributions</h2><p>Sent by ACH by the 5th of the following month.</p></div></div>
         <div class="table-scroll">
           <table class="data" style="min-width:520px">
             <thead><tr><th>Period</th><th class="r">Gross</th><th class="r">Costs</th><th class="r">Net</th><th>Status</th></tr></thead>
@@ -109,7 +109,7 @@
 
     <div class="grid g-narrow mt-4">
       <section class="panel">
-        <div class="panel__head"><div><h2>Documents</h2><p>Statements, contracts and certificates.</p></div></div>
+        <div class="panel__head"><div><h2>Documents</h2><p>Statements, leases and tax documents.</p></div></div>
         <ul class="rows" id="st-docs"></ul>
       </section>
 
@@ -125,7 +125,7 @@
       </section>
     </div>
 
-    <p class="xs muted mt-4">A real deployment would generate these statements server-side from the ledger and store the documents behind per-owner authorisation. Here they are sample rows in a JavaScript file.</p>
+    <p class="xs muted mt-4">A real deployment would generate these statements server-side from the ledger and store the documents behind per-owner authorization. Here they are sample rows in a JavaScript file.</p>
   </main>
 </div>
 <script src="../assets/js/site.js" defer></script>
