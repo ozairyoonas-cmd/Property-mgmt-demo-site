@@ -1,265 +1,444 @@
 /* ==========================================================================
-   Demo data for the landlord portal.
-   Everything here is fictional and lives client-side — no backend, no real
-   records. Totals are derived from these arrays rather than hard-coded so the
-   dashboard can never drift out of sync with the underlying rows.
+   Demo data — Alnoor Property Management LLC
+   Everything here is fictional sample data held client-side. There is no
+   backend and no real record of any kind. Portfolio totals are derived from
+   these rows rather than written by hand, so the tiles, tables and charts
+   cannot drift out of sync with the data behind them.
+
+   Market: metro Atlanta, Georgia. Currency and locale are set in one place
+   below, and the property and account rows are ordinary arrays, so pointing
+   this at another market is a data change rather than a rewrite.
    ========================================================================== */
 
-window.NG = window.NG || {};
+window.AN = window.AN || {};
 
-NG.PERIOD_LABEL = "Jan 1 – Jul 31, 2026";
-NG.MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul"];
+AN.CURRENCY = "$";
+AN.LOCALE = "en-US";
 
-NG.ACCOUNTS = {
-  "landlord@demo.com": {
-    password: "demo1234",
-    name: "Sarah Whitfield",
-    entity: "Whitfield Family Holdings",
+/* --- Formatting --------------------------------------------------------- */
+
+AN.money = function (n, opts) {
+  var o = opts || {};
+  var v = Math.round(Number(n) || 0);
+  var neg = v < 0;
+  var s = Math.abs(v).toLocaleString(AN.LOCALE);
+  if (o.compact && Math.abs(v) >= 1000000) {
+    s = (Math.abs(v) / 1000000).toFixed(Math.abs(v) % 1000000 === 0 ? 0 : 1) + "M";
+  } else if (o.compact && Math.abs(v) >= 10000) {
+    s = Math.round(Math.abs(v) / 1000) + "K";
+  }
+  return (neg ? "−" : "") + (o.bare ? s : AN.CURRENCY + s);
+};
+
+AN.pct = function (n, dp) {
+  return (Number(n) || 0).toFixed(dp === undefined ? 1 : dp) + "%";
+};
+
+AN.esc = function (s) {
+  return String(s).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  });
+};
+
+/* --- Public listings ----------------------------------------------------
+   Shown on properties.html. `price` is the monthly rent for purpose "rent"
+   and the asking price for purpose "sale".
+   ---------------------------------------------------------------------- */
+
+AN.LISTINGS = [
+  {
+    ref: "AL-1042", purpose: "rent", type: "apartment",
+    name: "Ponce Court — 1 Bedroom",
+    community: "Old Fourth Ward, Atlanta",
+    price: 1850, beds: 1, baths: 1, area: 812,
+    lease: "12-month lease", parking: 1,
+    badge: "BeltLine access",
+    blurb: "Top-floor one bedroom with a renovated kitchen, in-unit laundry and a private balcony."
+  },
+  {
+    ref: "AL-1058", purpose: "rent", type: "apartment",
+    name: "Peachtree Tower — 2 Bedroom",
+    community: "Midtown, Atlanta",
+    price: 2950, beds: 2, baths: 2, area: 1340,
+    lease: "12- or 18-month lease", parking: 1,
+    badge: "Skyline view",
+    blurb: "Corner unit on the 24th floor with floor-to-ceiling glass, concierge and rooftop pool."
+  },
+  {
+    ref: "AL-1071", purpose: "rent", type: "studio",
+    name: "Church Street Flats — Studio",
+    community: "Decatur",
+    price: 1395, beds: 0, baths: 1, area: 425,
+    lease: "12-month lease", parking: 1,
+    badge: "Available now",
+    blurb: "Efficient studio two blocks from Decatur Square and the MARTA station."
+  },
+  {
+    ref: "AL-1088", purpose: "rent", type: "house",
+    name: "Wexford Lane — 4 Bedroom",
+    community: "Alpharetta",
+    price: 3900, beds: 4, baths: 3, area: 3620,
+    lease: "12- or 24-month lease", parking: 2,
+    badge: "Top-rated schools",
+    blurb: "Two-story home on a cul-de-sac with a fenced back yard, bonus room and two-car garage."
+  },
+  {
+    ref: "AL-1094", purpose: "rent", type: "townhome",
+    name: "Concord Row — 3 Bedroom",
+    community: "Smyrna",
+    price: 2450, beds: 3, baths: 3, area: 2100,
+    lease: "12-month lease", parking: 2,
+    badge: "Community pool",
+    blurb: "Interior townhome with an attached garage, walkable to the Smyrna Market Village."
+  },
+  {
+    ref: "AL-1103", purpose: "rent", type: "office",
+    name: "Marietta Street Lofts — Office Suite",
+    community: "West Midtown, Atlanta",
+    price: 3650, beds: null, baths: 2, area: 1285,
+    lease: "3–5 year term", parking: 4,
+    badge: "Move-in ready",
+    blurb: "Built-out creative suite with ten workstations, two conference rooms and exposed brick."
+  },
+  {
+    ref: "AL-1110", purpose: "rent", type: "retail",
+    name: "Decatur Square — Corner Retail",
+    community: "Decatur",
+    price: 3100, beds: null, baths: 1, area: 940,
+    lease: "5 year term, NNN", parking: 0,
+    badge: "High foot traffic",
+    blurb: "Corner storefront on the square with glazing on two elevations and a rear service door."
+  },
+  {
+    ref: "AL-1117", purpose: "rent", type: "industrial",
+    name: "Norcross Flex — Building 4",
+    community: "Norcross",
+    price: 6400, beds: null, baths: 2, area: 6800,
+    lease: "5 year term, NNN", parking: 8,
+    badge: "24 ft clear height",
+    blurb: "Insulated flex space with two dock-high doors, a drive-in bay and 1,200 sq ft of office."
+  },
+  {
+    ref: "AL-2011", purpose: "sale", type: "apartment",
+    name: "Symphony Tower — 2 Bedroom Condo",
+    community: "Midtown, Atlanta",
+    price: 585000, beds: 2, baths: 2, area: 1180,
+    lease: "Cash or financing", parking: 1,
+    badge: "Park view",
+    blurb: "Vacant at closing, with direct Piedmont Park views and two deeded parking spaces."
+  },
+  {
+    ref: "AL-2024", purpose: "sale", type: "house",
+    name: "Blackland Road — 5 Bedroom",
+    community: "Buckhead, Atlanta",
+    price: 2150000, beds: 5, baths: 5, area: 5200,
+    lease: "Cash or financing", parking: 3,
+    badge: "Renovated",
+    blurb: "Fully renovated on just under an acre, with a saltwater pool and a finished terrace level."
+  },
+  {
+    ref: "AL-2033", purpose: "sale", type: "townhome",
+    name: "Grant Park Row — 3 Bedroom",
+    community: "Grant Park, Atlanta",
+    price: 479000, beds: 3, baths: 3, area: 2340,
+    lease: "Cash or financing", parking: 2,
+    badge: "Tenant in place",
+    blurb: "Leased at $2,450 a month through March — an income-producing purchase on day one."
+  },
+  {
+    ref: "AL-2047", purpose: "sale", type: "office",
+    name: "Perimeter Park — Office Condo",
+    community: "Dunwoody",
+    price: 865000, beds: null, baths: 3, area: 2870,
+    lease: "Cash or financing", parking: 10,
+    badge: "Leased",
+    blurb: "Half-floor office condo let to a single credit tenant on a term running to 2029."
+  }
+];
+
+AN.TYPE_LABEL = {
+  studio: "Studio", apartment: "Apartment / condo", house: "Single-family",
+  townhome: "Townhome", office: "Office", retail: "Retail", industrial: "Industrial / flex"
+};
+
+/* --- Owner portal accounts ----------------------------------------------
+   Demonstration sign-ins only. See assets/js/auth.js — these are plain
+   objects in a file the browser downloads, not credentials.
+   ---------------------------------------------------------------------- */
+
+AN.PERIOD = "January 1 – July 31, 2026";
+AN.MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul"];
+
+AN.ACCOUNTS = {
+  "owner@demo.com": {
+    password: "alnoor2026",
+    name: "Renée Alston",
+    entity: "Alston Family Holdings LLC",
     since: "2019",
-    manager: { name: "Daniel Okafor", role: "Senior Portfolio Manager", phone: "(555) 014-2280" },
+    manager: {
+      name: "Marcus Doyle", role: "Senior Portfolio Manager",
+      phone: "(404) 555-0142", email: "marcus.doyle@alnoor.example"
+    },
 
     properties: [
       {
-        id: "P-101", name: "Maple Court Apartments", address: "128 Maple Ct, Riverton",
-        type: "residential", subtype: "Multifamily", units: 12, occupied: 11,
-        monthlyRent: 24600, value: 2850000, yearBuilt: 1998, status: "good",
-        note: "Unit 4B turning over — listed Jul 18"
+        id: "AS-01", name: "Ponce Court Apartments", community: "Old Fourth Ward, Atlanta",
+        type: "residential", subtype: "Apartments", units: 9, occupied: 8,
+        monthlyRent: 16200, value: 2650000, built: 2019, status: "good",
+        note: "Unit 104 turning over — listed July 18"
       },
       {
-        id: "P-102", name: "The Harrow Building", address: "210 Commerce Ave, Riverton",
-        type: "commercial", subtype: "Office", units: 6, occupied: 5,
-        monthlyRent: 18400, value: 3200000, yearBuilt: 1974, status: "warn",
-        note: "Suite 300 vacant since May — 2 tours booked"
+        id: "AS-02", name: "Marietta Street Lofts", community: "West Midtown, Atlanta",
+        type: "commercial", subtype: "Office suites", units: 4, occupied: 3,
+        monthlyRent: 13800, value: 2900000, built: 2014, status: "warn",
+        note: "Suite 200 vacant since May — three showings booked"
       },
       {
-        id: "P-103", name: "Northgate Business Park", address: "500 Industrial Pkwy, Ashford",
-        type: "commercial", subtype: "Flex / Industrial", units: 9, occupied: 8,
-        monthlyRent: 27300, value: 4600000, yearBuilt: 2006, status: "good",
-        note: "Bay 7 lease renewal signed through 2029"
+        id: "AS-03", name: "Riverside Drive House", community: "Sandy Springs",
+        type: "residential", subtype: "Single-family", units: 1, occupied: 1,
+        monthlyRent: 3900, value: 1150000, built: 2004, status: "good",
+        note: "Tenant in year four, renewed through April 2027"
       },
       {
-        id: "P-104", name: "Birchwood Townhomes", address: "7–19 Birchwood Ln, Ashford",
-        type: "residential", subtype: "Townhomes", units: 7, occupied: 7,
-        monthlyRent: 15050, value: 1960000, yearBuilt: 2011, status: "good",
-        note: "Fully leased — roof inspection passed"
+        id: "AS-04", name: "Concord Row Townhomes", community: "Smyrna",
+        type: "residential", subtype: "Townhomes", units: 4, occupied: 4,
+        monthlyRent: 9800, value: 1880000, built: 2020, status: "good",
+        note: "Fully leased — annual gutter and roof inspection passed"
       },
       {
-        id: "P-105", name: "Station Road Retail", address: "88 Station Rd, Riverton",
-        type: "commercial", subtype: "Retail", units: 4, occupied: 3,
-        monthlyRent: 11200, value: 1740000, yearBuilt: 1989, status: "warn",
-        note: "End cap vacant — repositioning as café space"
+        id: "AS-05", name: "Decatur Square Retail", community: "Decatur",
+        type: "commercial", subtype: "Retail units", units: 3, occupied: 2,
+        monthlyRent: 8400, value: 1720000, built: 2008, status: "warn",
+        note: "End unit vacant — repositioning as a coffee shop"
       },
       {
-        id: "P-106", name: "Elm Street Duplex", address: "44 Elm St, Riverton",
-        type: "residential", subtype: "Duplex", units: 2, occupied: 2,
-        monthlyRent: 3900, value: 545000, yearBuilt: 1962, status: "good",
-        note: "Both leases renewed in March"
+        id: "AS-06", name: "Norcross Flex Building 4", community: "Norcross",
+        type: "commercial", subtype: "Industrial / flex", units: 1, occupied: 1,
+        monthlyRent: 7900, value: 1340000, built: 2011, status: "good",
+        note: "Renewal signed through 2029 with 3% annual escalations"
       },
       {
-        id: "P-107", name: "Cedar Hill House", address: "32 Cedar Hill Dr, Ashford",
-        type: "residential", subtype: "Single family", units: 1, occupied: 1,
-        monthlyRent: 2450, value: 415000, yearBuilt: 2004, status: "good",
-        note: "Tenant in year three, on time every month"
+        id: "AS-07", name: "Edgewood Condo 312", community: "Edgewood, Atlanta",
+        type: "residential", subtype: "Condo", units: 1, occupied: 1,
+        monthlyRent: 1650, value: 255000, built: 2016, status: "good",
+        note: "Paid on time every month since 2023"
       }
     ],
 
-    /* Rent actually collected and operating expenses paid, by month. */
+    /* Rent actually collected and operating costs paid, by month. */
     monthly: [
-      { m: "Jan", rent: 98400,  expenses: 41200 },
-      { m: "Feb", rent: 101150, expenses: 33800 },
-      { m: "Mar", rent: 99800,  expenses: 46500 },
-      { m: "Apr", rent: 102900, expenses: 31400 },
-      { m: "May", rent: 102900, expenses: 38900 },
-      { m: "Jun", rent: 104350, expenses: 35200 },
-      { m: "Jul", rent: 103600, expenses: 29700 }
+      { m: "Jan", rent: 58200, expenses: 23400 },
+      { m: "Feb", rent: 59750, expenses: 17900 },
+      { m: "Mar", rent: 58900, expenses: 28600 },
+      { m: "Apr", rent: 61100, expenses: 15700 },
+      { m: "May", rent: 60700, expenses: 21300 },
+      { m: "Jun", rent: 61200, expenses: 18200 },
+      { m: "Jul", rent: 61650, expenses: 14900 }
     ],
 
     expenseCategories: [
-      { k: "Repairs & maintenance",   v: 71450 },
-      { k: "Management fee",          v: 57050 },
-      { k: "Property taxes",          v: 48300 },
-      { k: "Insurance",               v: 26400 },
-      { k: "Utilities (common area)", v: 19800 },
-      { k: "Capital improvements",    v: 14200 },
-      { k: "Landscaping & snow",      v: 12600 },
-      { k: "Legal & professional",    v: 6900  }
+      { k: "Repairs & maintenance", v: 34800 },
+      { k: "Management fee", v: 33700 },
+      { k: "HOA dues & assessments", v: 31200 },
+      { k: "Property taxes", v: 22400 },
+      { k: "Insurance", v: 9600 },
+      { k: "Leasing & turnover", v: 5400 },
+      { k: "Legal & compliance", v: 2900 }
+    ],
+
+    rentRoll: [
+      { unit: "Ponce Court 104", tenant: "Vacant", rent: 0, ends: "—", state: "vacant" },
+      { unit: "Ponce Court 302", tenant: "R. Delgado", rent: 1850, ends: "Nov 12, 2026", state: "current" },
+      { unit: "Marietta St Lofts — Ste 200", tenant: "Vacant", rent: 0, ends: "—", state: "vacant" },
+      { unit: "Marietta St Lofts — Ste 310", tenant: "Meridian Freight Co.", rent: 4900, ends: "Mar 31, 2027", state: "current" },
+      { unit: "Riverside Drive House", tenant: "J. & K. Okonkwo", rent: 3900, ends: "Apr 14, 2027", state: "current" },
+      { unit: "Concord Row 7-2", tenant: "S. Menon", rent: 2450, ends: "Sep 2, 2026", state: "expiring" },
+      { unit: "Decatur Square Unit C", tenant: "Vacant", rent: 0, ends: "—", state: "vacant" },
+      { unit: "Norcross Flex Bldg 4", tenant: "Southline Cold Storage LLC", rent: 7900, ends: "Dec 31, 2029", state: "current" }
     ],
 
     workOrders: [
-      { id: "WO-4471", property: "Maple Court Apartments", issue: "Water heater replacement, Unit 9", opened: "Jul 24", status: "In progress", severity: "warn", cost: 1840 },
-      { id: "WO-4468", property: "The Harrow Building",    issue: "HVAC quarterly service, floors 2–3",  opened: "Jul 21", status: "Scheduled",   severity: "none", cost: 950  },
-      { id: "WO-4462", property: "Station Road Retail",    issue: "Storefront glass repair",             opened: "Jul 14", status: "Awaiting parts", severity: "warn", cost: 2260 },
-      { id: "WO-4455", property: "Birchwood Townhomes",    issue: "Gutter cleaning, all units",          opened: "Jul 09", status: "Completed",  severity: "good", cost: 640  },
-      { id: "WO-4449", property: "Northgate Business Park",issue: "Parking lot restriping",              opened: "Jul 02", status: "Completed",  severity: "good", cost: 3100 }
-    ],
-
-    leases: [
-      { property: "The Harrow Building",     tenant: "Kellerman & Voss LLP",   unit: "Suite 210", ends: "2026-09-30", rent: 4850, type: "commercial" },
-      { property: "Maple Court Apartments",  tenant: "R. Delgado",             unit: "Unit 2A",   ends: "2026-10-31", rent: 2050, type: "residential" },
-      { property: "Station Road Retail",     tenant: "Brightline Cycles",      unit: "Bay 2",     ends: "2026-11-30", rent: 3400, type: "commercial" },
-      { property: "Birchwood Townhomes",     tenant: "A. Petrov",              unit: "Unit 11",   ends: "2026-12-31", rent: 2150, type: "residential" },
-      { property: "Northgate Business Park", tenant: "Coastal Freight Co.",    unit: "Bay 3",     ends: "2027-01-31", rent: 5900, type: "commercial" }
+      { ref: "WO-3391", what: "HVAC condenser replacement", where: "Ponce Court 104", state: "In progress", cost: 3850, when: "Opened Jul 22" },
+      { ref: "WO-3387", what: "Quarterly landscaping & irrigation", where: "Concord Row Townhomes", state: "Complete", cost: 1240, when: "Closed Jul 19" },
+      { ref: "WO-3382", what: "Storefront glazing repair", where: "Decatur Square Unit B", state: "Awaiting bid", cost: null, when: "Opened Jul 15" },
+      { ref: "WO-3376", what: "Fire alarm inspection & certification", where: "Marietta Street Lofts", state: "Complete", cost: 2100, when: "Closed Jul 9" }
     ],
 
     activity: [
-      { title: "July owner distribution released", detail: "$73,900 transferred to account ••4192", when: "Jul 29", dot: "good" },
-      { title: "Rent collected — July",            detail: "40 of 41 leased units paid in full",     when: "Jul 28", dot: "good" },
-      { title: "Invoice approved",                 detail: "Water heater replacement — $1,840",      when: "Jul 25", dot: "" },
-      { title: "New application received",         detail: "Maple Court Unit 4B — screening started", when: "Jul 22", dot: "" },
-      { title: "Late notice issued",               detail: "Harrow Building Suite 120 — 6 days late", when: "Jul 08", dot: "warn" },
-      { title: "Mid-year statement published",     detail: "H1 2026 owner statement (PDF)",          when: "Jul 03", dot: "good" }
+      { icon: "cash", text: "Rent received — <b>Southline Cold Storage LLC</b>", when: "Jul 31, 2026" },
+      { icon: "doc", text: "June owner statement published", when: "Jul 28, 2026" },
+      { icon: "key", text: "Showing scheduled — <b>Marietta Street Lofts, Suite 200</b>", when: "Jul 26, 2026" },
+      { icon: "tool", text: "Work order <b>WO-3391</b> opened at Ponce Court 104", when: "Jul 22, 2026" },
+      { icon: "cash", text: "Owner distribution sent — $43,000", when: "Jul 6, 2026" },
+      { icon: "doc", text: "Lease renewed — <b>Riverside Drive House</b>", when: "Apr 16, 2026" }
+    ],
+
+    distributions: [
+      { period: "July 2026", gross: 61650, costs: 14900, net: 46750, state: "Scheduled Aug 5" },
+      { period: "June 2026", gross: 61200, costs: 18200, net: 43000, state: "Paid Jul 6" },
+      { period: "May 2026", gross: 60700, costs: 21300, net: 39400, state: "Paid Jun 5" },
+      { period: "April 2026", gross: 61100, costs: 15700, net: 45400, state: "Paid May 5" },
+      { period: "March 2026", gross: 58900, costs: 28600, net: 30300, state: "Paid Apr 6" }
+    ],
+
+    documents: [
+      { name: "Owner statement — July 2026", kind: "Statement", when: "Jul 28, 2026" },
+      { name: "Owner statement — June 2026", kind: "Statement", when: "Jun 28, 2026" },
+      { name: "HOA assessment invoice — Ponce Court Q3", kind: "Invoice", when: "Jul 12, 2026" },
+      { name: "Lease agreement — Southline Cold Storage LLC", kind: "Lease", when: "Jan 4, 2026" },
+      { name: "Move-in inspection — Riverside Drive House", kind: "Inspection", when: "Apr 16, 2026" },
+      { name: "Property insurance schedule 2026", kind: "Policy", when: "Jan 2, 2026" },
+      { name: "Form 1099-MISC — tax year 2025", kind: "Tax", when: "Jan 28, 2026" }
     ]
   },
 
   "kestrel@demo.com": {
-    password: "demo1234",
-    name: "Marcus Reyes",
-    entity: "Kestrel Holdings LLC",
-    since: "2015",
-    manager: { name: "Priya Raman", role: "Director, Commercial Assets", phone: "(555) 014-2264" },
+    password: "alnoor2026",
+    name: "Idris Kamau",
+    entity: "Kestrel Southeast Holdings",
+    since: "2022",
+    manager: {
+      name: "Tanya Ruiz", role: "Commercial Portfolio Manager",
+      phone: "(404) 555-0177", email: "tanya.ruiz@alnoor.example"
+    },
 
     properties: [
       {
-        id: "K-201", name: "Kestrel Tower", address: "1200 Market St, Riverton",
-        type: "commercial", subtype: "Class A office", units: 14, occupied: 12,
-        monthlyRent: 61500, value: 11200000, yearBuilt: 2008, status: "warn",
-        note: "Floors 9 & 11 marketed — anchor tenant renewed 10 yrs"
+        id: "KG-01", name: "Peachtree Center — Suite 1800", community: "Downtown Atlanta",
+        type: "commercial", subtype: "Office", units: 1, occupied: 1,
+        monthlyRent: 9200, value: 1340000, built: 2016, status: "good",
+        note: "Single credit tenant, lease through June 2028"
       },
       {
-        id: "K-202", name: "Fairview Logistics Center", address: "4400 Depot Rd, Ashford",
-        type: "commercial", subtype: "Industrial", units: 3, occupied: 3,
-        monthlyRent: 38900, value: 7400000, yearBuilt: 2016, status: "good",
-        note: "Triple-net, fully leased through 2030"
+        id: "KG-02", name: "Perimeter Park Suites 8–11", community: "Dunwoody",
+        type: "commercial", subtype: "Office suites", units: 4, occupied: 3,
+        monthlyRent: 13900, value: 2080000, built: 2010, status: "warn",
+        note: "Suite 10 handed back in June — build-out bid at $31,000"
       },
       {
-        id: "K-203", name: "Waverly Shops", address: "15 Waverly Sq, Riverton",
-        type: "commercial", subtype: "Retail", units: 8, occupied: 6,
-        monthlyRent: 22750, value: 3850000, yearBuilt: 1996, status: "warn",
-        note: "Two units vacant — façade refresh underway"
+        id: "KG-03", name: "Fulton Industrial Bay 4", community: "Fulton Industrial, Atlanta",
+        type: "commercial", subtype: "Warehouse", units: 1, occupied: 1,
+        monthlyRent: 12400, value: 1820000, built: 2013, status: "good",
+        note: "Tenant exercised the five-year extension in February"
       },
       {
-        id: "K-204", name: "Anchor Point Flex", address: "77 Anchor Pt, Ashford",
-        type: "commercial", subtype: "Flex", units: 5, occupied: 5,
-        monthlyRent: 19400, value: 2950000, yearBuilt: 2013, status: "good",
-        note: "Fully leased — CAM reconciliation complete"
+        id: "KG-04", name: "Kennesaw Retail Center", community: "Kennesaw",
+        type: "commercial", subtype: "Retail units", units: 5, occupied: 5,
+        monthlyRent: 15100, value: 2470000, built: 2009, status: "good",
+        note: "Fully leased — pharmacy renewed for a further three years"
       }
     ],
 
     monthly: [
-      { m: "Jan", rent: 138200, expenses: 52400 },
-      { m: "Feb", rent: 141900, expenses: 48600 },
-      { m: "Mar", rent: 140050, expenses: 61300 },
-      { m: "Apr", rent: 142550, expenses: 44900 },
-      { m: "May", rent: 142550, expenses: 57800 },
-      { m: "Jun", rent: 144100, expenses: 49500 },
-      { m: "Jul", rent: 142550, expenses: 46200 }
+      { m: "Jan", rent: 51300, expenses: 14900 },
+      { m: "Feb", rent: 51300, expenses: 13100 },
+      { m: "Mar", rent: 50400, expenses: 22600 },
+      { m: "Apr", rent: 50400, expenses: 13900 },
+      { m: "May", rent: 49200, expenses: 31200 },
+      { m: "Jun", rent: 48300, expenses: 18700 },
+      { m: "Jul", rent: 50600, expenses: 13400 }
     ],
 
     expenseCategories: [
-      { k: "Repairs & maintenance",   v: 94300 },
-      { k: "Management fee",          v: 79350 },
-      { k: "Property taxes",          v: 78400 },
-      { k: "Insurance",               v: 41200 },
-      { k: "Utilities (common area)", v: 32600 },
-      { k: "Landscaping & snow",      v: 14900 },
-      { k: "Capital improvements",    v: 12050 },
-      { k: "Legal & professional",    v: 7900  }
+      { k: "Tenant improvements & restoration", v: 31000 },
+      { k: "Management fee", v: 28100 },
+      { k: "CAM & association dues", v: 24300 },
+      { k: "Repairs & maintenance", v: 21700 },
+      { k: "Property taxes", v: 14600 },
+      { k: "Insurance", v: 5300 },
+      { k: "Legal & compliance", v: 2800 }
+    ],
+
+    rentRoll: [
+      { unit: "Peachtree Center 1800", tenant: "Harrow Legal Group", rent: 9200, ends: "Jun 30, 2028", state: "current" },
+      { unit: "Perimeter Park — Ste 8", tenant: "Ampere Systems Inc.", rent: 4800, ends: "Oct 31, 2026", state: "expiring" },
+      { unit: "Perimeter Park — Ste 9", tenant: "Sable Marine Services", rent: 4600, ends: "Feb 15, 2027", state: "current" },
+      { unit: "Perimeter Park — Ste 10", tenant: "Vacant", rent: 0, ends: "—", state: "vacant" },
+      { unit: "Perimeter Park — Ste 11", tenant: "Corniche Media LLC", rent: 4500, ends: "Jul 31, 2027", state: "current" },
+      { unit: "Fulton Industrial Bay 4", tenant: "Northwind Distribution", rent: 12400, ends: "Jan 31, 2031", state: "current" },
+      { unit: "Kennesaw Retail A–E", tenant: "5 tenants (see schedule)", rent: 15100, ends: "Various", state: "current" }
     ],
 
     workOrders: [
-      { id: "WO-8812", property: "Kestrel Tower",             issue: "Elevator bank 2 modernization, phase 1", opened: "Jul 26", status: "In progress",    severity: "warn", cost: 18400 },
-      { id: "WO-8807", property: "Waverly Shops",             issue: "Façade tuckpointing, north elevation",   opened: "Jul 19", status: "In progress",    severity: "none", cost: 9600  },
-      { id: "WO-8801", property: "Fairview Logistics Center", issue: "Dock leveler 4 hydraulic repair",        opened: "Jul 11", status: "Awaiting parts", severity: "warn", cost: 4250  },
-      { id: "WO-8794", property: "Anchor Point Flex",         issue: "Roof drain clearing, annual",            opened: "Jul 05", status: "Completed",     severity: "good", cost: 1180  },
-      { id: "WO-8788", property: "Kestrel Tower",             issue: "Lobby lighting retrofit to LED",         opened: "Jun 27", status: "Completed",     severity: "good", cost: 7400  }
-    ],
-
-    leases: [
-      { property: "Waverly Shops",             tenant: "Meridian Optics",     unit: "Unit 4",     ends: "2026-08-31", rent: 3900,  type: "commercial" },
-      { property: "Kestrel Tower",             tenant: "Halden Advisory",     unit: "Floor 6",    ends: "2026-10-31", rent: 11200, type: "commercial" },
-      { property: "Anchor Point Flex",         tenant: "Rowe Fabrication",    unit: "Bay B",      ends: "2027-02-28", rent: 4300,  type: "commercial" },
-      { property: "Kestrel Tower",             tenant: "Sable Data Group",    unit: "Floor 12",   ends: "2027-05-31", rent: 9750,  type: "commercial" },
-      { property: "Fairview Logistics Center", tenant: "Northline Freight",   unit: "Building A", ends: "2030-06-30", rent: 21400, type: "commercial" }
+      { ref: "WO-3402", what: "Suite 10 demolition and build-out", where: "Perimeter Park", state: "In progress", cost: 31000, when: "Opened Jul 2" },
+      { ref: "WO-3395", what: "Dock leveler repair", where: "Fulton Industrial Bay 4", state: "Complete", cost: 4100, when: "Closed Jul 24" },
+      { ref: "WO-3390", what: "Pylon sign relamping", where: "Kennesaw Retail Center", state: "Complete", cost: 890, when: "Closed Jul 17" }
     ],
 
     activity: [
-      { title: "July owner distribution released", detail: "$96,350 transferred to account ••7731",   when: "Jul 30", dot: "good" },
-      { title: "CAM reconciliation issued",        detail: "Anchor Point Flex — 5 tenants billed",    when: "Jul 27", dot: "good" },
-      { title: "LOI received",                     detail: "Kestrel Tower Floor 9 — 7,400 sq ft",     when: "Jul 23", dot: "good" },
-      { title: "Capital project approved",         detail: "Elevator modernization phase 1 — $18,400", when: "Jul 18", dot: "" },
-      { title: "Lease expiring in 60 days",        detail: "Waverly Shops Unit 4 — renewal offer sent", when: "Jul 12", dot: "warn" },
-      { title: "Insurance renewal bound",          detail: "Portfolio policy — 4.2% premium increase", when: "Jul 02", dot: "" }
+      { icon: "tool", text: "Build-out 60% complete — <b>Perimeter Park Suite 10</b>", when: "Jul 30, 2026" },
+      { icon: "doc", text: "June owner statement published", when: "Jul 28, 2026" },
+      { icon: "cash", text: "Rent received — <b>Northwind Distribution</b>", when: "Jul 25, 2026" },
+      { icon: "key", text: "Renewal notice sent — <b>Ampere Systems Inc.</b>", when: "Jul 18, 2026" },
+      { icon: "cash", text: "Owner distribution sent — $29,600", when: "Jul 6, 2026" }
+    ],
+
+    distributions: [
+      { period: "July 2026", gross: 50600, costs: 13400, net: 37200, state: "Scheduled Aug 5" },
+      { period: "June 2026", gross: 48300, costs: 18700, net: 29600, state: "Paid Jul 6" },
+      { period: "May 2026", gross: 49200, costs: 31200, net: 18000, state: "Paid Jun 5" },
+      { period: "April 2026", gross: 50400, costs: 13900, net: 36500, state: "Paid May 5" },
+      { period: "March 2026", gross: 50400, costs: 22600, net: 27800, state: "Paid Apr 6" }
+    ],
+
+    documents: [
+      { name: "Owner statement — July 2026", kind: "Statement", when: "Jul 28, 2026" },
+      { name: "Owner statement — June 2026", kind: "Statement", when: "Jun 28, 2026" },
+      { name: "Build-out scope — Perimeter Park Suite 10", kind: "Scope", when: "Jul 2, 2026" },
+      { name: "Lease extension — Northwind Distribution", kind: "Lease", when: "Feb 11, 2026" },
+      { name: "Property insurance schedule 2026", kind: "Policy", when: "Jan 2, 2026" },
+      { name: "Form 1099-MISC — tax year 2025", kind: "Tax", when: "Jan 28, 2026" }
     ]
   }
 };
 
-/* ------------------------------------------------------------- derived ---- */
+/* --- Derived portfolio figures -----------------------------------------
+   Computed from the rows above so nothing is stated twice.
+   ---------------------------------------------------------------------- */
 
-NG.derive = function (account) {
-  const props = account.properties;
-  const sum = (arr, f) => arr.reduce((a, b) => a + f(b), 0);
+AN.totals = function (account) {
+  var props = account.properties;
+  var units = 0, occupied = 0, monthlyRent = 0, value = 0;
 
-  const units = sum(props, p => p.units);
-  const occupied = sum(props, p => p.occupied);
-  const rentYtd = sum(account.monthly, m => m.rent);
-  const expensesYtd = sum(account.monthly, m => m.expenses);
+  props.forEach(function (p) {
+    units += p.units;
+    occupied += p.occupied;
+    monthlyRent += p.monthlyRent;
+    value += p.value;
+  });
 
-  const last = account.monthly[account.monthly.length - 1];
-  const prev = account.monthly[account.monthly.length - 2];
+  var rentYtd = 0, expensesYtd = 0;
+  account.monthly.forEach(function (m) {
+    rentYtd += m.rent;
+    expensesYtd += m.expenses;
+  });
+
+  var noiYtd = rentYtd - expensesYtd;
 
   return {
-    propertyCount: props.length,
-    residentialCount: props.filter(p => p.type === "residential").length,
-    commercialCount: props.filter(p => p.type === "commercial").length,
-    units,
-    occupied,
+    properties: props.length,
+    units: units,
+    occupied: occupied,
     vacant: units - occupied,
-    occupancy: units ? occupied / units : 0,
-    portfolioValue: sum(props, p => p.value),
-    monthlyRentRoll: sum(props, p => p.monthlyRent),
-    rentYtd,
-    expensesYtd,
-    netYtd: rentYtd - expensesYtd,
-    marginYtd: rentYtd ? (rentYtd - expensesYtd) / rentYtd : 0,
-    lastMonth: last,
-    prevMonth: prev,
-    netChangePct: prev && (prev.rent - prev.expenses)
-      ? ((last.rent - last.expenses) - (prev.rent - prev.expenses)) / (prev.rent - prev.expenses)
-      : 0,
-    openWorkOrders: account.workOrders.filter(w => w.status !== "Completed").length,
-    openWorkOrderCost: sum(account.workOrders.filter(w => w.status !== "Completed"), w => w.cost)
+    occupancy: units ? (occupied / units) * 100 : 0,
+    monthlyRent: monthlyRent,
+    annualRent: monthlyRent * 12,
+    value: value,
+    grossYield: value ? ((monthlyRent * 12) / value) * 100 : 0,
+    rentYtd: rentYtd,
+    expensesYtd: expensesYtd,
+    noiYtd: noiYtd,
+    marginYtd: rentYtd ? (noiYtd / rentYtd) * 100 : 0,
+    /* Cap rate uses annualised year-to-date NOI against market value. */
+    netYield: value ? ((noiYtd / account.monthly.length) * 12 / value) * 100 : 0
   };
 };
 
-/* ------------------------------------------------------------ format ------ */
-
-NG.fmt = {
-  money(n, opts) {
-    const o = opts || {};
-    return new Intl.NumberFormat("en-US", {
-      style: "currency", currency: "USD",
-      minimumFractionDigits: o.cents ? 2 : 0,
-      maximumFractionDigits: o.cents ? 2 : 0
-    }).format(n);
-  },
-  /* Compact form for stat tiles: $15.3M, $713K */
-  moneyShort(n) {
-    const abs = Math.abs(n);
-    if (abs >= 1e6) return "$" + (n / 1e6).toFixed(abs >= 1e7 ? 1 : 2).replace(/\.0+$/, "") + "M";
-    if (abs >= 1e4) return "$" + Math.round(n / 1e3) + "K";
-    return NG.fmt.money(n);
-  },
-  pct(n, digits) {
-    return (n * 100).toFixed(digits === undefined ? 1 : digits) + "%";
-  },
-  num(n) { return new Intl.NumberFormat("en-US").format(n); },
-  date(iso) {
-    const d = new Date(iso + "T00:00:00");
-    return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-  },
-  monthsUntil(iso) {
-    const now = new Date("2026-07-31T00:00:00");
-    const d = new Date(iso + "T00:00:00");
-    return Math.max(0, Math.round((d - now) / (1000 * 60 * 60 * 24 * 30.44)));
-  }
+/* Percentage change between the last two months of a series. */
+AN.momChange = function (series, key) {
+  if (series.length < 2) return 0;
+  var last = series[series.length - 1][key];
+  var prev = series[series.length - 2][key];
+  if (!prev) return 0;
+  return ((last - prev) / prev) * 100;
 };

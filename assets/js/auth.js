@@ -1,59 +1,45 @@
 /* ==========================================================================
-   Demo-only sign-in.
+   Demo sign-in — NOT authentication.
 
-   This is a static site with no server: the "accounts" live in data.js and the
-   session is a flag in sessionStorage. It exists to demonstrate the portal UX,
-   NOT to protect anything. Nothing here is real authentication — do not model a
-   production login on it.
+   There is no server. The "accounts" are plain objects in data.js, which the
+   browser downloads in full, and signing in writes a key to sessionStorage.
+   This exists so the portal can be walked end to end; it protects nothing and
+   must not be used as a model for a real login.
    ========================================================================== */
 
-window.NG = window.NG || {};
+(function () {
+  "use strict";
 
-NG.auth = {
-  KEY: "ng.demo.session",
+  var AN = (window.AN = window.AN || {});
+  var KEY = "alnoor.demo.session";
 
-  signIn(email, password) {
-    const key = String(email || "").trim().toLowerCase();
-    const account = NG.ACCOUNTS[key];
+  AN.signIn = function (email, password) {
+    var id = String(email || "").trim().toLowerCase();
+    var account = AN.ACCOUNTS[id];
     if (!account || account.password !== password) return null;
-    sessionStorage.setItem(this.KEY, key);
+    try { sessionStorage.setItem(KEY, id); } catch (e) { /* storage blocked */ }
     return account;
-  },
+  };
 
-  signOut() {
-    sessionStorage.removeItem(this.KEY);
-  },
+  AN.signOut = function () {
+    try { sessionStorage.removeItem(KEY); } catch (e) { /* storage blocked */ }
+  };
 
-  currentKey() {
-    return sessionStorage.getItem(this.KEY);
-  },
+  AN.session = function () {
+    var id;
+    try { id = sessionStorage.getItem(KEY); } catch (e) { return null; }
+    if (!id || !AN.ACCOUNTS[id]) return null;
+    var account = AN.ACCOUNTS[id];
+    return { id: id, account: account };
+  };
 
-  current() {
-    const key = this.currentKey();
-    return key ? NG.ACCOUNTS[key] || null : null;
-  },
-
-  /* Portal pages call this first. Bounces to login when there's no session. */
-  require(loginPath) {
-    const account = this.current();
-    if (!account) {
+  /* Bounce anyone who lands on a portal page without a demo session. */
+  AN.requireSession = function (loginPath) {
+    var s = AN.session();
+    if (!s) {
       window.location.replace(loginPath || "../login.html");
       return null;
     }
-    return account;
-  }
-};
-
-/* Wires the shared portal chrome: user name, sign-out, active nav item. */
-NG.mountPortalChrome = function (account) {
-  document.querySelectorAll("[data-user-name]").forEach(el => { el.textContent = account.name; });
-  document.querySelectorAll("[data-user-entity]").forEach(el => { el.textContent = account.entity; });
-
-  document.querySelectorAll("[data-signout]").forEach(el => {
-    el.addEventListener("click", e => {
-      e.preventDefault();
-      NG.auth.signOut();
-      window.location.href = "../index.html";
-    });
-  });
-};
+    return s;
+  };
+})();
